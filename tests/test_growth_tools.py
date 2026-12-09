@@ -16,7 +16,7 @@ os.environ["DOWNLOAD_DIR"] = str(Path(_tmp.name) / "downloads")
 
 from app import _limits, app  # noqa: E402
 from growth_services import GrowthServiceError, _public_nws_url, us_forecast  # noqa: E402
-from growth_tools import GROWTH_TOOLS  # noqa: E402
+from growth_tools import GROWTH_TOOLS, NOINDEX_SLUGS  # noqa: E402
 
 
 class Response:
@@ -60,9 +60,15 @@ class GrowthToolTests(unittest.TestCase):
                 self.assertIn('"@type": "WebApplication"', page)
                 self.assertIn('"@type": "FAQPage"', page)
                 self.assertIn('"@type": "BreadcrumbList"', page)
-                self.assertIn(f'href="{tool.path}"', directory)
-                self.assertIn(f'href="{tool.path}"', home)
-                self.assertIn("https://savefromnet.fun" + tool.path, urls)
+                if tool.slug in NOINDEX_SLUGS:
+                    self.assertIn('<meta name="robots" content="noindex,follow">', page)
+                    self.assertNotIn(f'href="{tool.path}"', directory)
+                    self.assertNotIn(f'href="{tool.path}"', home)
+                    self.assertNotIn("https://savefromnet.fun" + tool.path, urls)
+                else:
+                    self.assertNotIn('name="robots"', page)
+                    self.assertIn(f'href="{tool.path}"', directory)
+                    self.assertIn("https://savefromnet.fun" + tool.path, urls)
                 self.assertIn(f"<h1>{tool.name}</h1>", page)
                 self.assertIn('growth-tools.mjs', page)
                 self.assertIn('growth-tools.css', page)

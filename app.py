@@ -19,7 +19,7 @@ from config import DOWNLOAD_DIR
 from extractors import AnalysisError, DetectError, analyze, detect_url
 from extractors.service import resolve
 from guides import BY_SLUG as GUIDES_BY_SLUG, GUIDES
-from growth_tools import BY_SLUG as GROWTH_BY_SLUG, GROWTH_TOOLS
+from growth_tools import BY_SLUG as GROWTH_BY_SLUG, GROWTH_TOOLS, LISTED_GROWTH_TOOLS, NOINDEX_SLUGS
 from image_tools import BY_SLUG as IMAGE_BY_SLUG, IMAGE_TOOLS
 from localized_pages import LANGUAGE_UI, LOCALIZED_GUIDES, LOCALIZED_TOOLS, PUBLISHED_SLUGS, alternates
 from public_pages import BY_SLUG as PAGES_BY_SLUG, PAGES, TOOL_GROUPS
@@ -262,7 +262,7 @@ def _page(tool=None, guide=None, guide_index=False):
                            related_guides=_related_guides(guide),
                            platform_guide=platform_guide, platform_home=platform_home,
                            quick_links=quick_links, utility_tools=UTILITY_TOOLS,
-                           growth_tools=GROWTH_TOOLS)
+                           growth_tools=GROWTH_TOOLS, listed_growth_tools=LISTED_GROWTH_TOOLS)
 
 
 @app.get("/")
@@ -385,6 +385,8 @@ def _content_page(page):
                            image_tools=IMAGE_TOOLS,
                            utility_tool=UTILITY_BY_SLUG.get(page.slug), utility_tools=UTILITY_TOOLS,
                            growth_tool=growth_tool, growth_tools=GROWTH_TOOLS,
+                           listed_growth_tools=LISTED_GROWTH_TOOLS,
+                           robots="noindex,follow" if page.slug in NOINDEX_SLUGS else None,
                            title=page.title, description=page.description,
                            canonical=canonical, schema=schema, tool=None,
                            guide=None, guide_index=False, tools=TOOLS,
@@ -744,7 +746,7 @@ def sitemap():
     pages.append(SITE_URL + "/batch-image-converter")
     pages += [SITE_URL + "/guides"]
     pages += [SITE_URL + guide.path for guide in GUIDES]
-    pages += [SITE_URL + page.path for page in PAGES]
+    pages += [SITE_URL + page.path for page in PAGES if page.slug not in NOINDEX_SLUGS]
     pages += [SITE_URL + f"/{lang}" for lang in LANGUAGE_UI]
     pages += [SITE_URL + f"/{lang}/{slug}" for lang in LANGUAGE_UI for slug in PUBLISHED_SLUGS]
     # Language alternates are declared with <link rel="alternate" hreflang> in each

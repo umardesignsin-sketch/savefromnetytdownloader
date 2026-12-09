@@ -101,6 +101,13 @@ GROWTH_TOOLS = GROWTH_TOOLS + REGIONAL_TOOLS
 
 BY_SLUG = {tool.slug: tool for tool in GROWTH_TOOLS}
 
+# Tools unrelated to saving or converting media. Their pages keep working at
+# the same URL, but they carry noindex, are left out of the sitemap and are not
+# linked from the homepage or tools directory, so the site stays focused on
+# media downloading for search engines.
+NOINDEX_SLUGS = frozenset(tool.slug for tool in GROWTH_TOOLS if tool.slug != "portrait-background-remover")
+LISTED_GROWTH_TOOLS = tuple(tool for tool in GROWTH_TOOLS if tool.slug not in NOINDEX_SLUGS)
+
 
 GROWTH_PAGES = (
     Page("calculator", "Free Online Calculator – Arithmetic & Percent | SaveFromNet",

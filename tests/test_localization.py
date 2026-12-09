@@ -13,6 +13,7 @@ from extractors.detect import detect_url
 from guides import GUIDES
 from image_tools import IMAGE_TOOLS
 from localized_pages import LANGUAGE_UI, LOCALIZED_GUIDES, LOCALIZED_TOOLS, PUBLISHED_SLUGS, alternates
+from growth_tools import NOINDEX_SLUGS
 from public_pages import PAGES
 from tools import BY_SLUG, PLATFORMS, TOOLS
 
@@ -72,7 +73,7 @@ class LocalizedPagesTest(unittest.TestCase):
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         entries = [item.findtext("s:loc", namespaces=ns) for item in root.findall("s:url", ns)]
         self.assertTrue(all(len(item) == 1 for item in root.findall("s:url", ns)))
-        expected_count = 3 + len(TOOLS) + len(IMAGE_TOOLS) + len(GUIDES) + len(PAGES)
+        expected_count = 3 + len(TOOLS) + len(IMAGE_TOOLS) + len(GUIDES) + len(PAGES) - len(NOINDEX_SLUGS)
         expected_count += len(LANGUAGE_UI) * (1 + len(PUBLISHED_SLUGS))
         self.assertEqual(len(entries), expected_count)
         self.assertEqual(len(set(entries)), len(entries))

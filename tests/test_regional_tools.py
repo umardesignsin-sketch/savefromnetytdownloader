@@ -85,13 +85,15 @@ class RegionalPageTests(unittest.TestCase):
                 self.assertEqual(rows, len(config["rates"]) if tool.preset in ("eu", "us") else 0)
         self.assertIn('id="tax-local-rate"', self.client.get("/us-sales-tax-calculator").get_data(as_text=True))
 
-    def test_home_and_directory_link_every_country_tool(self):
+    def test_country_tools_are_noindexed_and_not_linked_from_home_or_directory(self):
         home = self.client.get("/").get_data(as_text=True)
         directory = self.client.get("/tools").get_data(as_text=True)
         for page in (home, directory):
-            self.assertIn('id="country-tools"', page)
+            self.assertNotIn('id="country-tools"', page)
             for tool in REGIONAL_TOOLS:
-                self.assertIn(f'href="{tool.path}"', page)
+                self.assertNotIn(f'href="{tool.path}"', page)
+        for tool in REGIONAL_TOOLS:
+            self.assertIn('<meta name="robots" content="noindex,follow">', self.client.get(tool.path).get_data(as_text=True))
 
     def test_each_country_tool_links_its_sibling_tools(self):
         for tool in REGIONAL_TOOLS:
