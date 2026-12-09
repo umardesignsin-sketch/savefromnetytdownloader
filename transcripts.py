@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 from extractors.detect import DetectError, detect_url
+from config import youtube_proxy_args
 from extractors.service import AnalysisError, _run, _safe_text
 
 
@@ -94,7 +95,7 @@ def get_transcript(raw_url, requested_language=None):
     info_text = _run([
         "yt-dlp", "--ignore-config", "--no-playlist", "--skip-download",
         "--dump-single-json", "--no-warnings", "--use-extractors", "default,-generic",
-        "--js-runtimes", "node", "--", url,
+        "--js-runtimes", "node", *youtube_proxy_args(url), "--", url,
     ], timeout=75)
     try:
         info = json.loads(info_text)
@@ -119,6 +120,7 @@ def get_transcript(raw_url, requested_language=None):
             "yt-dlp", "--ignore-config", "--no-playlist", "--skip-download",
             "--write-subs", "--write-auto-subs", "--sub-langs", f"^{re.escape(language)}$",
             "--sub-format", "vtt", "--no-warnings", "--no-progress",
+            *youtube_proxy_args(url),
             "--output", output, "--load-info-json", str(info_path),
         ], timeout=45)
         caption = Path(directory) / f"captions.{language}.vtt"

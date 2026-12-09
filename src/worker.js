@@ -123,7 +123,11 @@ export class DownloaderContainer extends Container {
 
   constructor(ctx, env) {
     super(ctx, env);
-    if (env.BATCH_TIER_SIGNING_KEY) this.envVars = { BATCH_TIER_SIGNING_KEY: env.BATCH_TIER_SIGNING_KEY };
+    const envVars = {};
+    if (env.BATCH_TIER_SIGNING_KEY) envVars.BATCH_TIER_SIGNING_KEY = env.BATCH_TIER_SIGNING_KEY;
+    // Residential proxy for YouTube requests only; see config.youtube_proxy_args.
+    if (env.YOUTUBE_PROXY_URL) envVars.YOUTUBE_PROXY_URL = env.YOUTUBE_PROXY_URL;
+    if (Object.keys(envVars).length) this.envVars = envVars;
   }
 
   async onActivityExpired() {

@@ -11,6 +11,8 @@ import time
 import uuid
 from urllib.parse import urlsplit
 
+from config import youtube_proxy_args
+
 from .detect import detect_url
 
 
@@ -191,6 +193,7 @@ def _yt_analyze(detection):
     output = _run(["yt-dlp", "--ignore-config", "--no-playlist", "--skip-download",
                    "--dump-single-json", "--no-warnings", "--no-overwrites",
                    "--use-extractors", "default,-generic", "--js-runtimes", "node",
+                   *youtube_proxy_args(detection.normalized_url),
                    "--", detection.normalized_url], timeout=YTDLP_ANALYZE_TIMEOUT)
     try:
         info = json.loads(output)

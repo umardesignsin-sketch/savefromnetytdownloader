@@ -98,6 +98,20 @@ The service does not use account cookies or bypass DRM, paywalls, private posts,
 or other access controls. Source-site changes or data-center blocking can make
 some public URLs unavailable; the API returns a clear error in that case.
 
+## YouTube proxy
+
+YouTube asks data-center IPs, including the Cloudflare Container, to sign in,
+so analysis and downloads fail with "requires sign-in" without help. Set the
+Worker secret `YOUTUBE_PROXY_URL` to a rotating residential proxy
+(`http://user:pass@host:port`); the Worker passes it to the Container, and
+`config.youtube_proxy_args` adds `--proxy` to every yt-dlp call for a YouTube
+URL only. Media bytes use the proxy too, because YouTube binds stream URLs to
+the IP that requested them, so proxy bandwidth grows with download volume.
+
+```powershell
+npx wrangler secret put YOUTUBE_PROXY_URL
+```
+
 ## Local development
 
 Requires Python 3.10+, Node.js 22+, and ffmpeg. On Windows:

@@ -22,4 +22,23 @@ MAX_QUEUED_JOBS = int(os.environ.get("MAX_QUEUED_JOBS", "4"))
 QUEUE_WAIT = int(os.environ.get("QUEUE_WAIT", "600"))
 MAX_FILESIZE = os.environ.get("MAX_FILESIZE", "512M")
 
+# YouTube asks data-center IPs (such as the Cloudflare container) to sign in,
+# so YouTube requests go through a residential proxy when one is configured,
+# e.g. http://user:pass@host:port. Other platforms connect directly. The media
+# itself must use the same proxy, because YouTube ties stream URLs to the IP
+# that fetched them.
+YOUTUBE_PROXY_URL = os.environ.get("YOUTUBE_PROXY_URL", "").strip()
+YOUTUBE_HOSTS = ("youtube.com", "youtu.be", "youtube-nocookie.com")
+
+
+def youtube_proxy_args(url):
+    """yt-dlp arguments that route a YouTube URL through YOUTUBE_PROXY_URL."""
+    if not YOUTUBE_PROXY_URL or not isinstance(url, str):
+        return []
+    from urllib.parse import urlsplit
+    host = (urlsplit(url).hostname or "").lower()
+    if any(host == h or host.endswith("." + h) for h in YOUTUBE_HOSTS):
+        return ["--proxy", YOUTUBE_PROXY_URL]
+    return []
+
 os.makedirs(DOWNLOAD_DIR, exist_ok=True)

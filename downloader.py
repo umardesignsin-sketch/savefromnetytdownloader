@@ -21,6 +21,7 @@ from config import (
     MAX_QUEUED_JOBS,
     QUEUE_WAIT,
     YTDLP_BIN,
+    youtube_proxy_args,
 )
 import db
 
@@ -191,6 +192,7 @@ def _download(job_id, url, quality, spec=None):
         "--print", "before_dl:__TITLE__ %(title)s",
         "-o", os.path.join(out_dir, "%(title)s.%(ext)s"),
         *options,
+        *youtube_proxy_args(url),
         "--",
         url,
         ]
