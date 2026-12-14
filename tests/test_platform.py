@@ -15,11 +15,9 @@ from markupsafe import escape as template_escape
 
 _tmp = tempfile.TemporaryDirectory()
 os.environ["DB_PATH"] = str(Path(_tmp.name) / "test.db")
-os.environ["DOWNLOAD_DIR"] = str(Path(_tmp.name) / "downloads")
 
-from app import _signed_link, app  # noqa: E402
+from app import app  # noqa: E402
 import db  # noqa: E402
-from downloader import file_path  # noqa: E402
 from extractors.detect import DetectError, detect_url  # noqa: E402
 from extractors.service import _yt_formats  # noqa: E402
 from guides import GUIDES  # noqa: E402
@@ -121,14 +119,14 @@ class SiteTests(unittest.TestCase):
         self.client = app.test_client()
 
     def test_legacy_search_redirects_point_to_indexable_pages(self):
-        redirects = Path(__file__).resolve().parents[1] / "_redirects"
+        config = json.loads((Path(__file__).resolve().parents[1] / "vercel.json").read_text(encoding="utf-8"))
         sitemap = self.client.get("/sitemap.xml").get_data(as_text=True)
-        for line in redirects.read_text(encoding="utf-8").splitlines():
-            if not line or line.startswith("#"):
+        for rule in config["redirects"]:
+            if "has" in rule:  # the www host redirect
                 continue
-            source, target, status = line.split()
+            source, target = rule["source"], rule["destination"]
             with self.subTest(source=source):
-                self.assertEqual(status, "301")
+                self.assertEqual(rule["statusCode"], 301)
                 self.assertNotIn(f"<loc>https://savefromnet.fun{source}</loc>", sitemap)
                 self.assertEqual(self.client.get(target).status_code, 200)
                 self.assertIn(f"<loc>https://savefromnet.fun{target}</loc>", sitemap)
@@ -390,29 +388,10 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(html.count('class="sponsor-section"'), 1)
             self.assertLess(html.index("</form>"), html.index('class="sponsor-section"'))
 
-    def test_invalid_url_and_cross_browser_signed_file_denial(self):
+    def test_invalid_url_is_rejected_before_extraction(self):
         response = self.client.post("/api/analyze", json={"url": "http://127.0.0.1/"})
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json["code"], "invalid_url")
-        owner = "x" * 43
-        self.client.set_cookie("client_id", owner)
-        link = _signed_link("a" * 32, owner)
-        outsider = app.test_client().get(link)
-        self.assertEqual(outsider.status_code, 403)
-        self.assertEqual(self.client.get(link.replace("sig=", "sig=0")).status_code, 403)
-
-    def test_file_path_refuses_traversal(self):
-        self.assertIsNone(file_path("a" * 32, "../../outside.txt"))
-
-    def test_expired_file_record_is_cleared(self):
-        job_id = "b" * 32
-        db.insert_job(job_id, "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "MP3", "x" * 43)
-        db.finish_job(job_id, "done", filename="test.mp3", filesize=123)
-        with db.get_db() as conn:
-            conn.execute("UPDATE downloads SET finished_at = datetime('now', '-2 hours') WHERE job_id = ?", (job_id,))
-        self.assertIn(job_id, db.expired_files())
-        self.assertIsNone(db.get_job(job_id, "x" * 43)["filename"])
-
 
 if __name__ == "__main__":
     try:

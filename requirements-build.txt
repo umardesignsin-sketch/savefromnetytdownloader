@@ -1,0 +1,3 @@
+# Only what generate_static.py needs to render the pages during the Vercel build.
+Flask==3.0.3
+requests>=2.32.0

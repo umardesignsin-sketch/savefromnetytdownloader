@@ -1,12 +1,9 @@
 {
-  "name": "savefromnet-cloudflare",
+  "name": "savefromnet",
   "private": true,
   "scripts": {
     "build:site": "python generate_static.py",
-    "deploy": "python generate_static.py && wrangler deploy"
-  },
-  "devDependencies": {
-    "@cloudflare/containers": "^0.3.7",
-    "wrangler": "^4.147.0"
+    "test:js": "node --test \"tests/*.test.mjs\"",
+    "deploy": "vercel deploy --prod"
   }
 }

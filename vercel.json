@@ -1,0 +1,200 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "pip install --disable-pip-version-check -r requirements-build.txt",
+  "buildCommand": "python3 generate_static.py",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{.venv/**,node_modules/**,dist/**,static/**,tests/**,growth/**,docs/**,scripts/**,downloads/**,*.db}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/analytics",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/developers",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/healthz",
+      "destination": "/api/index"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.savefromnet.fun"
+        }
+      ],
+      "destination": "https://savefromnet.fun/:path*",
+      "statusCode": 301
+    },
+    {
+      "source": "/clipconverter-alternative",
+      "destination": "/youtube-downloader",
+      "statusCode": 301
+    },
+    {
+      "source": "/youtube-transcript-for/developers",
+      "destination": "/youtube-transcript-api",
+      "statusCode": 301
+    },
+    {
+      "source": "/youtube-transcript-for/:path+",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/youtube-transcript-in/:path+",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/de",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/pt",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/hi",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/tubemate-alternative",
+      "destination": "/youtube-downloader",
+      "statusCode": 301
+    },
+    {
+      "source": "/best-youtube-video-downloader",
+      "destination": "/youtube-video-downloader",
+      "statusCode": 301
+    },
+    {
+      "source": "/compare/y2mate",
+      "destination": "/y2mate-alternative",
+      "statusCode": 301
+    },
+    {
+      "source": "/compare/youtubetotranscript",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/compare/notegpt",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/compare",
+      "destination": "/tools",
+      "statusCode": 301
+    },
+    {
+      "source": "/youtube-transcript-generator",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/tools/youtube-to-srt",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/tools/youtube-transcript-to-text",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/tools/youtube-transcript-to-pdf",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/tools/youtube-transcript-with-timestamps",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/tools/youtube-caption-downloader",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    },
+    {
+      "source": "/blog/youtube-to-transcript-complete-guide",
+      "destination": "/youtube-to-transcript",
+      "statusCode": 301
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(), camera=(), microphone=()"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/static/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ]
+}

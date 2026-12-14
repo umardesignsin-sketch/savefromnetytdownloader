@@ -8,7 +8,7 @@
 </header>
 <section class="image-workspace" aria-label="Convert image"><div class="container image-shell">
   <form id="image-form" data-tool="{{ image_tool.slug }}" enctype="multipart/form-data">
-    <label class="image-drop" for="image-file"><span class="image-upload-symbol" aria-hidden="true">↑</span><strong>Choose an image</strong><span id="image-file-label">{{ image_tool.input_formats | join(', ') }} · up to 8 MB and 20 megapixels</span></label>
+    <label class="image-drop" for="image-file"><span class="image-upload-symbol" aria-hidden="true">↑</span><strong>Choose an image</strong><span id="image-file-label">{{ image_tool.input_formats | join(', ') }} · up to {{ limits.image_mb }} MB and 20 megapixels</span></label>
     <input id="image-file" name="image" type="file" accept="{% for fmt in image_tool.input_formats %}{{ {'JPEG':'image/jpeg','PNG':'image/png','WEBP':'image/webp','HEIC':'image/heic,image/heif'}[fmt] }}{% if not loop.last %},{% endif %}{% endfor %}" required>
     <div class="image-options">
       {% if image_tool.output_format not in ('PNG',) and image_tool.slug != 'image-resizer' %}<label for="image-quality">Quality <strong id="quality-value">82</strong><input id="image-quality" name="quality" type="range" min="40" max="95" value="82"></label>{% endif %}

@@ -13,8 +13,8 @@
   const nav = document.getElementById('main-nav');
   const language = document.body.dataset.lang || 'en';
   const translations = {
-    es: {unknownSize:'Tamaño desconocido', serverError:'El servidor no pudo procesar la solicitud.', clipboard:'No se puede acceder al portapapeles. Pega el enlace en el campo.', missingUrl:'Primero pega una URL pública.', analyzing:'Analizando…', analyzingUrl:'Analizando el enlace...', findingFormats:'Buscando formatos disponibles...', submit:'Analizar enlace', thumbnail:'Miniatura del contenido', untitled:'Contenido sin título', available:'Descargas disponibles', options:'opciones reales', option:'opción real', formats:'Formatos disponibles', source:'formato de origen', prepare:'Preparar descarga', preparing:'Preparando…', preparingFile:'Preparando archivo', preparingDownload:'Preparando descarga...', startFailed:'No se pudo iniciar', progressFailed:'No se pudo consultar el progreso.', ready:'¡Descarga lista!', save:'Guardar archivo', processingFailed:'Error al procesar. Inténtalo de nuevo.', mediaFailed:'No se pudo procesar este contenido', emptyHistory:'Aún no hay descargas en este navegador.', mediaFile:'Archivo multimedia', remove:'Eliminar', historyFailed:'No se pudo cargar el historial.'},
-    fr: {unknownSize:'Taille inconnue', serverError:'Le serveur n’a pas pu traiter la demande.', clipboard:'Le presse-papiers est inaccessible. Collez le lien dans le champ.', missingUrl:'Collez d’abord un lien public.', analyzing:'Analyse…', analyzingUrl:'Analyse du lien...', findingFormats:'Recherche des formats disponibles...', submit:'Analyser le lien', thumbnail:'Miniature du contenu', untitled:'Contenu sans titre', available:'Téléchargements disponibles', options:'options réelles', option:'option réelle', formats:'Formats disponibles', source:'format source', prepare:'Préparer le téléchargement', preparing:'Préparation…', preparingFile:'Préparation du fichier', preparingDownload:'Préparation du téléchargement...', startFailed:'Démarrage impossible', progressFailed:'Impossible de vérifier la progression.', ready:'Téléchargement prêt !', save:'Enregistrer le fichier', processingFailed:'Échec du traitement. Réessayez.', mediaFailed:'Impossible de traiter ce contenu', emptyHistory:'Aucun téléchargement dans ce navigateur.', mediaFile:'Fichier multimédia', remove:'Supprimer', historyFailed:'Impossible de charger l’historique.'}
+    es: {unknownSize:'Tamaño desconocido', serverError:'El servidor no pudo procesar la solicitud.', clipboard:'No se puede acceder al portapapeles. Pega el enlace en el campo.', missingUrl:'Primero pega una URL pública.', analyzing:'Analizando…', analyzingUrl:'Analizando el enlace...', findingFormats:'Buscando formatos disponibles...', submit:'Analizar enlace', thumbnail:'Miniatura del contenido', untitled:'Contenido sin título', available:'Descargas disponibles', options:'opciones reales', option:'opción real', formats:'Formatos disponibles', source:'formato de origen', prepare:'Preparar descarga', preparing:'Preparando…', preparingFile:'Preparando archivo', preparingDownload:'Preparando descarga...', startFailed:'No se pudo iniciar', progressFailed:'No se pudo consultar el progreso.', ready:'¡Descarga lista!', save:'Guardar archivo', processingFailed:'Error al procesar. Inténtalo de nuevo.', mediaFailed:'No se pudo procesar este contenido', emptyHistory:'Aún no hay descargas en este navegador.', mediaFile:'Archivo multimedia', remove:'Eliminar', historyFailed:'No se pudo cargar el historial.', transferring:'Guardando en este navegador', streamEnded:'La conexión se cerró antes de que el archivo estuviera listo. Inténtalo de nuevo.', incomplete:'La transferencia del archivo se interrumpió. Inténtalo de nuevo.'},
+    fr: {unknownSize:'Taille inconnue', serverError:'Le serveur n’a pas pu traiter la demande.', clipboard:'Le presse-papiers est inaccessible. Collez le lien dans le champ.', missingUrl:'Collez d’abord un lien public.', analyzing:'Analyse…', analyzingUrl:'Analyse du lien...', findingFormats:'Recherche des formats disponibles...', submit:'Analyser le lien', thumbnail:'Miniature du contenu', untitled:'Contenu sans titre', available:'Téléchargements disponibles', options:'options réelles', option:'option réelle', formats:'Formats disponibles', source:'format source', prepare:'Préparer le téléchargement', preparing:'Préparation…', preparingFile:'Préparation du fichier', preparingDownload:'Préparation du téléchargement...', startFailed:'Démarrage impossible', progressFailed:'Impossible de vérifier la progression.', ready:'Téléchargement prêt !', save:'Enregistrer le fichier', processingFailed:'Échec du traitement. Réessayez.', mediaFailed:'Impossible de traiter ce contenu', emptyHistory:'Aucun téléchargement dans ce navigateur.', mediaFile:'Fichier multimédia', remove:'Supprimer', historyFailed:'Impossible de charger l’historique.', transferring:'Enregistrement dans ce navigateur', streamEnded:'La connexion s’est fermée avant que le fichier soit prêt. Réessayez.', incomplete:'Le transfert du fichier a été interrompu. Réessayez.'}
   };
   const t = (key, english) => translations[language]?.[key] || english;
   const stages = {
@@ -28,7 +28,8 @@
   };
   let media = null;
   let chosen = null;
-  let pollTimer = null;
+  let activeDownload = null;
+  let fileUrl = null;
 
   menu.addEventListener('click', () => {
     const opened = nav.classList.toggle('open');
@@ -85,7 +86,6 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     clearError();
-    clearInterval(pollTimer);
     result.hidden = true;
     progress.hidden = true;
     media = null;
@@ -145,102 +145,161 @@
     document.getElementById('start-download').addEventListener('click', startDownload);
   }
 
+  // One POST returns the whole job: JSON progress lines, then a "done" line
+  // followed by exactly `size` file bytes, or a final "error" line. Nothing is
+  // kept on the server, so the file is assembled and saved in this tab.
+  async function readDownload(body, onProgress) {
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    let pending = new Uint8Array(0);
+    let header = null;
+    let received = 0;
+    const parts = [];
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      if (header) {
+        parts.push(value);
+        received += value.length;
+        onProgress({transfer:true, received, size:header.size});
+        continue;
+      }
+      const joined = new Uint8Array(pending.length + value.length);
+      joined.set(pending);
+      joined.set(value, pending.length);
+      pending = joined;
+      let newline;
+      while (!header && (newline = pending.indexOf(10)) >= 0) {
+        const line = decoder.decode(pending.subarray(0, newline)).trim();
+        pending = pending.subarray(newline + 1);
+        if (!line) continue;
+        const event = JSON.parse(line);
+        if (event.status === 'error') throw new Error(errors[language]?.[event.code] || event.error || t('processingFailed', 'Processing failed. Please try again.'));
+        if (event.status === 'done') {
+          header = event;
+          if (pending.length) { parts.push(pending); received += pending.length; }
+          onProgress({transfer:true, received, size:header.size});
+        } else {
+          onProgress(event);
+        }
+      }
+    }
+    if (!header) throw new Error(t('streamEnded', 'The connection closed before the file was ready. Please try again.'));
+    if (received !== header.size) throw new Error(t('incomplete', 'The file transfer was interrupted. Please try again.'));
+    return {header, blob:new Blob(parts, {type:header.mime || 'application/octet-stream'})};
+  }
+
+  function resetButton() {
+    const button = document.getElementById('start-download');
+    if (!button) return;
+    button.disabled = false;
+    button.innerHTML = `${t('prepare', 'Prepare download')} <span aria-hidden="true">↓</span>`;
+  }
+
+  function showProgress(event) {
+    let percent;
+    let stage;
+    let meta = '';
+    if (event.transfer) {
+      percent = event.size ? (event.received / event.size) * 100 : 100;
+      stage = t('transferring', 'Saving to this browser');
+      meta = `${formatSize(event.received)} / ${formatSize(event.size)}`;
+    } else {
+      percent = Number(event.percent) || 0;
+      stage = stages[language]?.[event.stage] || event.stage || event.status;
+      meta = [event.speed, event.eta ? `${language === 'es' ? 'Tiempo restante' : language === 'fr' ? 'Temps restant' : 'ETA'} ${event.eta}` : ''].filter(Boolean).join(' · ');
+    }
+    percent = Math.max(0, Math.min(100, percent));
+    document.getElementById('job-percent').textContent = `${Math.round(percent)}%`;
+    document.getElementById('progress-bar').style.width = `${percent}%`;
+    document.getElementById('job-stage').textContent = stage;
+    document.getElementById('job-meta').textContent = meta;
+  }
+
   async function startDownload() {
     if (!media || !chosen) return;
+    const format = chosen;
     const button = document.getElementById('start-download');
     button.disabled = true;
     button.textContent = t('preparing', 'Preparing…');
     progress.hidden = false;
     document.getElementById('job-title').textContent = media.title || t('preparingFile', 'Preparing media');
     document.getElementById('job-stage').textContent = t('preparingDownload', 'Preparing download...');
+    document.getElementById('job-meta').textContent = '';
     document.getElementById('job-percent').textContent = '0%';
     document.getElementById('progress-bar').style.width = '0%';
     document.getElementById('job-result').innerHTML = '';
+    progress.scrollIntoView({behavior:'smooth',block:'nearest'});
+    activeDownload?.abort();
+    const controller = new AbortController();
+    activeDownload = controller;
     try {
-      const job = await post('/api/download', {analysis_id:media.analysis_id,format_id:chosen.id,tool});
-      poll(job.job_id, chosen.extension);
-      progress.scrollIntoView({behavior:'smooth',block:'nearest'});
+      const response = await fetch('/api/download', {method:'POST', signal:controller.signal,
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({analysis_id:media.analysis_id, format_id:format.id, tool})});
+      if (!response.ok || !response.body || !response.headers.get('X-SFN-Stream')) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(errors[language]?.[body.code] || body.error || t('serverError', 'The server could not process this request.'));
+      }
+      const {header, blob} = await readDownload(response.body, showProgress);
+      if (fileUrl) URL.revokeObjectURL(fileUrl);
+      fileUrl = URL.createObjectURL(blob);
+      const filename = header.filename || `savefromnet.${format.extension}`;
+      const link = document.createElement('a');
+      link.className = 'ready-link';
+      link.href = fileUrl;
+      link.download = filename;
+      link.textContent = `${t('save', 'Save')} ${format.extension.toUpperCase()} ${language === 'en' ? 'file ' : ''}↓`;
+      document.getElementById('job-result').replaceChildren(link);
+      document.getElementById('job-stage').textContent = t('ready', 'Download ready!');
+      document.getElementById('job-meta').textContent = formatSize(header.size);
+      document.getElementById('job-percent').textContent = '100%';
+      document.getElementById('progress-bar').style.width = '100%';
+      link.click();
+      rememberDownload({title:header.title || media.title, quality:format.quality || format.extension.toUpperCase(),
+        size:header.size, at:new Date().toISOString()});
     } catch (error) {
-      document.getElementById('job-stage').textContent = t('startFailed', 'Could not start');
+      if (controller.signal.aborted) return;
+      document.getElementById('job-stage').textContent = t('mediaFailed', 'Could not process this media');
       document.getElementById('job-result').innerHTML = `<p class="result-error">${escapeHtml(error.message)}</p>`;
-      track('error_occurred', chosen.extension);
-      track('download_failed', chosen.extension);
-      button.disabled = false;
-      button.innerHTML = `${t('prepare', 'Prepare download')} <span aria-hidden="true">↓</span>`;
+      track('error_occurred', format.extension);
+      track('download_failed', format.extension);
+    } finally {
+      if (activeDownload === controller) activeDownload = null;
+      resetButton();
     }
   }
 
-  function poll(jobId, extension) {
-    clearInterval(pollTimer);
-    let misses = 0;
-    let busy = false;
-    const tick = async () => {
-      if (busy) return;
-      busy = true;
-      try {
-        let response;
-        let data;
-        try {
-          response = await fetch(`/api/progress/${encodeURIComponent(jobId)}`);
-          data = await response.json();
-        } catch {
-          response = null;
-        }
-        // A dropped request or a temporary server/limit error should not abandon a running job.
-        if (!response || response.status === 429 || response.status >= 500) {
-          if (++misses < 12) return;
-          throw new Error(data?.error || t('progressFailed', 'Could not check progress.'));
-        }
-        misses = 0;
-        if (!response.ok) throw new Error(data.error || t('progressFailed', 'Could not check progress.'));
-        const percent = Math.max(0, Math.min(100, Number(data.percent) || 0));
-        document.getElementById('job-percent').textContent = `${Math.round(percent)}%`;
-        document.getElementById('progress-bar').style.width = `${percent}%`;
-        const stage = data.stage || data.status;
-        document.getElementById('job-stage').textContent = stages[language]?.[stage] || stage;
-        document.getElementById('job-meta').textContent = [data.speed, data.eta ? `${language === 'es' ? 'Tiempo restante' : language === 'fr' ? 'Temps restant' : 'ETA'} ${data.eta}` : ''].filter(Boolean).join(' · ');
-        if (data.status === 'done') {
-          clearInterval(pollTimer);
-          document.getElementById('job-stage').textContent = t('ready', 'Download ready!');
-          document.getElementById('job-percent').textContent = '100%';
-          document.getElementById('progress-bar').style.width = '100%';
-          document.getElementById('job-result').innerHTML = `<a class="ready-link" href="${escapeHtml(data.download_url)}">${t('save', 'Save')} ${escapeHtml(extension.toUpperCase())} ${language === 'en' ? 'file ' : ''}↓</a>`;
-          document.getElementById('start-download').disabled = false;
-          document.getElementById('start-download').innerHTML = `${t('prepare', 'Prepare download')} <span aria-hidden="true">↓</span>`;
-          loadHistory();
-        } else if (data.status === 'error') {
-          throw new Error(data.error || t('processingFailed', 'Processing failed. Please try again.'));
-        }
-      } catch (error) {
-        clearInterval(pollTimer);
-        document.getElementById('job-stage').textContent = t('mediaFailed', 'Could not process this media');
-        document.getElementById('job-result').innerHTML = `<p class="result-error">${escapeHtml(error.message)}</p>`;
-        track('error_occurred', extension);
-        track('download_failed', extension);
-        document.getElementById('start-download').disabled = false;
-        document.getElementById('start-download').innerHTML = `${t('prepare', 'Prepare download')} <span aria-hidden="true">↓</span>`;
-        loadHistory();
-      } finally {
-        busy = false;
-      }
-    };
-    tick();
-    pollTimer = setInterval(tick, 1100);
-  }
-
-  async function loadHistory() {
+  // Recent downloads live only in this browser; the server keeps no history.
+  const HISTORY_KEY = 'sfn-recent-downloads';
+  function readHistory() {
     try {
-      const response = await fetch('/api/history');
-      const rows = await response.json();
-      if (!rows.length) { history.innerHTML = `<p>${t('emptyHistory', 'No downloads in this browser yet.')}</p>`; return; }
-      history.innerHTML = rows.map(row => `<div class="history-row"><div><strong>${escapeHtml(row.title || t('mediaFile', 'Media file'))}</strong><small>${escapeHtml(row.quality)} · ${escapeHtml(row.status)} · ${escapeHtml(row.created_at)} UTC</small></div>${row.download_url ? `<a href="${escapeHtml(row.download_url)}">${t('save', 'Save')}</a>` : ''}<button type="button" data-delete="${escapeHtml(row.job_id)}">${t('remove', 'Remove')}</button></div>`).join('');
-    } catch { history.innerHTML = `<p>${t('historyFailed', 'Could not load history.')}</p>`; }
+      const rows = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      return Array.isArray(rows) ? rows : [];
+    } catch { return []; }
   }
-  history.addEventListener('click', async event => {
-    const jobId = event.target.dataset.delete;
-    if (!jobId) return;
-    event.target.disabled = true;
-    await fetch(`/api/history/${encodeURIComponent(jobId)}`, {method:'DELETE'});
+  function writeHistory(rows) {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(rows.slice(0, 20))); } catch { /* storage full or disabled */ }
+  }
+  function rememberDownload(row) {
+    writeHistory([row, ...readHistory()]);
+    loadHistory();
+  }
+  function loadHistory() {
+    const rows = readHistory();
+    if (!rows.length) { history.innerHTML = `<p>${t('emptyHistory', 'No downloads in this browser yet.')}</p>`; return; }
+    history.innerHTML = rows.map((row, index) => {
+      const when = Number.isNaN(Date.parse(row.at)) ? '' : new Date(row.at).toLocaleString(language);
+      const detail = [row.quality, formatSize(row.size), when].filter(Boolean).map(escapeHtml).join(' · ');
+      return `<div class="history-row"><div><strong>${escapeHtml(row.title || t('mediaFile', 'Media file'))}</strong><small>${detail}</small></div><button type="button" data-remove="${index}">${t('remove', 'Remove')}</button></div>`;
+    }).join('');
+  }
+  history.addEventListener('click', event => {
+    const index = event.target.dataset.remove;
+    if (index === undefined) return;
+    const rows = readHistory();
+    rows.splice(Number(index), 1);
+    writeHistory(rows);
     loadHistory();
   });
   document.querySelector('.history-section details').addEventListener('toggle', event => { if (event.target.open) loadHistory(); });

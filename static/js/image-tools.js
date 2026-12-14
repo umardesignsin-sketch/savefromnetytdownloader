@@ -105,7 +105,8 @@
     status.classList.remove('error');
     const selected = file.files[0];
     if (!selected) { status.textContent = 'Choose an image first.'; status.classList.add('error'); return; }
-    if (selected.size > 8 * 1024 * 1024) { status.textContent = 'Choose an image under 8 MB.'; status.classList.add('error'); return; }
+    const maxMb = Number(document.body.dataset.imageMb) || 4;
+    if (selected.size > maxMb * 1024 * 1024) { status.textContent = `Choose an image under ${maxMb} MB.`; status.classList.add('error'); return; }
     const payload = new FormData(form);
     payload.set('tool', form.dataset.tool);
     button.disabled = true;

@@ -32,7 +32,7 @@ TOOL_SECTIONS = {
     ),
     "youtube-movies-downloader": (
         ("Public uploads are different from rentals", (
-            "This video-only tool accepts the watch-page URL of one publicly accessible movie upload that you own or are allowed to download. It checks the actual video streams and lists only complete video choices it can prepare within the 512 MB processing limit. Long uploads may exceed that limit even at a resolution visible in the player.",
+            "This video-only tool accepts the watch-page URL of one publicly accessible movie upload that you own or are allowed to download. It checks the actual video streams and lists only complete video choices it can prepare within the 200 MB processing limit. Long uploads may exceed that limit even at a resolution visible in the player.",
         )),
         ("What this movie tool cannot process", (
             "Paid rentals and purchases, DRM-protected titles, age-gated videos, private uploads, and live streams are outside this service. It does not use your YouTube account or bypass a paywall. For a permitted short clip with a direct link, use the ordinary YouTube Video Downloader if this page returns no eligible movie format.",

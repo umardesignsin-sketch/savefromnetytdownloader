@@ -6,7 +6,7 @@
     {% else %}
     <label for="utility-file">Choose your media file</label>
     <input id="utility-file" name="media" type="file" accept="{{ utility_tool.accept }}" required>
-    <p class="utility-hint">{{ utility_tool.hint }} Maximum file size: 16 MB. Files are processed temporarily and deleted after the response.</p>
+    <p class="utility-hint">{{ utility_tool.hint }} Maximum file size: {{ limits.media_mb }} MB. Files are processed temporarily and deleted after the response.</p>
     {% if utility_tool.slug in ('video-to-gif', 'video-trimmer', 'audio-cutter') %}
     <div class="utility-times"><label for="utility-start">Start time (seconds)<input id="utility-start" name="start" type="number" min="0" step="0.1" value="0" required></label>
     <label for="utility-end">{{ 'Clip length (seconds)' if utility_tool.slug == 'video-to-gif' else 'End time (seconds)' }}<input id="utility-end" name="end" type="number" min="0.1" step="0.1" value="3" required></label></div>

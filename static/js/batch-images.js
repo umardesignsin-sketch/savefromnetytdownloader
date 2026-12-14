@@ -120,8 +120,10 @@
     const selected = [...files.files];
     const maxFiles = pass.active ? pass.paidFiles : pass.freeFiles;
     if (!selected.length || selected.length > maxFiles) return showError(`Choose between 1 and ${maxFiles} images.`);
-    if (selected.some(file => file.size > 8 * 1048576)) return showError('Each image must be 8 MB or smaller.');
-    if (selected.reduce((sum, file) => sum + file.size, 0) > 20 * 1048576) return showError('The batch must be 20 MB or smaller.');
+    const imageMb = Number(document.body.dataset.imageMb) || 4;
+    const batchMb = Number(document.body.dataset.batchMb) || 4;
+    if (selected.some(file => file.size > imageMb * 1048576)) return showError(`Each image must be ${imageMb} MB or smaller.`);
+    if (selected.reduce((sum, file) => sum + file.size, 0) > batchMb * 1048576) return showError(`The batch must be ${batchMb} MB or smaller.`);
     if (format.value === 'resize' && (!Number.isInteger(Number(width.value)) || Number(width.value) < 1 || Number(width.value) > 8192)) return showError('Enter a width between 1 and 8192 pixels.');
     button.disabled = true;
     status.textContent = `Processing ${selected.length} image${selected.length === 1 ? '' : 's'}…`;

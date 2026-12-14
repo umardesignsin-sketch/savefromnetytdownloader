@@ -5,11 +5,12 @@ from io import BytesIO
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from image_processing import ImageProcessError, process_image
+from limits import BATCH_UPLOAD_BYTES, BATCH_UPLOAD_MB
 
 
 MAX_BATCH_FILES = 5
 MAX_PAID_BATCH_FILES = 10
-MAX_BATCH_INPUT = 20 * 1024 * 1024
+MAX_BATCH_INPUT = BATCH_UPLOAD_BYTES
 MAX_BATCH_OUTPUT = 32 * 1024 * 1024
 
 
@@ -44,7 +45,7 @@ def build_batch(uploads, output_format, quality, width, max_files=MAX_BATCH_FILE
     total_output = 0
     with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=1, allowZip64=False) as bundle:
         for index, upload in enumerate(uploads, 1):
-            # Content-Length is checked by Flask and the Worker; this also
+            # Content-Length is checked by Flask; this also
             # rejects a collection of individually valid but oversized files.
             try:
                 output, filename, _mime, item = process_image(upload, FORMATS[output_format], quality, width)
@@ -53,7 +54,7 @@ def build_batch(uploads, output_format, quality, width, max_files=MAX_BATCH_FILE
             total_input += item["input_bytes"]
             total_output += item["output_bytes"]
             if total_input > MAX_BATCH_INPUT:
-                raise ImageProcessError("The batch exceeds 20 MB. Choose fewer or smaller images.")
+                raise ImageProcessError(f"The batch exceeds {BATCH_UPLOAD_MB} MB. Choose fewer or smaller images.")
             if total_output > MAX_BATCH_OUTPUT:
                 raise ImageProcessError("The finished batch exceeds 32 MB. Choose smaller images or lower quality.")
             safe_name = f"{index:02d}-{filename}"

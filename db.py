@@ -1,27 +1,25 @@
+"""Anonymous aggregate events.
+
+With Redis configured (Vercel), each event increments a daily counter shared by
+all instances; counters expire after 120 days. Without Redis (local runs),
+events go to a SQLite file. Event names, platforms, tool slugs and formats are
+allowlisted, so no URL or other visitor data is stored.
+"""
+
+import logging
+import re
 import sqlite3
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 
+import store
 from config import DB_PATH
 
+PLATFORMS = ("youtube", "instagram", "tiktok", "facebook", "pinterest", "reddit", "threads", "dailymotion", "universal", "unknown")
+FORMATS = ("mp3", "mp4", "m4a", "webm", "jpg", "jpeg", "png", "gif", "webp", "heic", "unknown", "")
+RETENTION_DAYS = 120
+
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS downloads (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    job_id      TEXT UNIQUE NOT NULL,
-    owner_id    TEXT NOT NULL,
-    url         TEXT NOT NULL,
-    title       TEXT,
-    quality     TEXT NOT NULL,
-    status      TEXT NOT NULL,          -- queued | downloading | done | error
-    error       TEXT,
-    filename    TEXT,
-    filesize    INTEGER,
-    platform    TEXT NOT NULL DEFAULT '',
-    tool_slug   TEXT NOT NULL DEFAULT '',
-    file_format TEXT NOT NULL DEFAULT '',
-    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
-    finished_at TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_downloads_created ON downloads(created_at DESC);
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     event TEXT NOT NULL,
@@ -46,106 +44,76 @@ def get_db():
 
 
 def init_db():
-    with get_db() as conn:
-        conn.executescript(SCHEMA)
-        columns = {row[1] for row in conn.execute("PRAGMA table_info(downloads)")}
-        if "owner_id" not in columns:
-            conn.execute("ALTER TABLE downloads ADD COLUMN owner_id TEXT NOT NULL DEFAULT ''")
-        for name in ("platform", "tool_slug", "file_format"):
-            if name not in columns:
-                conn.execute(f"ALTER TABLE downloads ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_downloads_owner ON downloads(owner_id, id DESC)")
+    try:
+        with get_db() as conn:
+            conn.executescript(SCHEMA)
+    except sqlite3.Error:
+        logging.exception("Could not prepare the local events database")
 
 
-def insert_job(job_id, url, quality, owner_id, platform="", tool_slug="", file_format=""):
-    with get_db() as conn:
-        conn.execute(
-            "INSERT INTO downloads (job_id, url, quality, owner_id, platform, tool_slug, file_format, status) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, 'queued')",
-            (job_id, url, quality, owner_id, platform, tool_slug, file_format),
-        )
+def _clean(event, platform, tool_slug, file_format):
+    event = event if isinstance(event, str) and re.fullmatch(r"[a-z_]{1,40}", event) else "unknown"
+    platform = platform if platform in PLATFORMS else "unknown"
+    tool_slug = tool_slug if isinstance(tool_slug, str) and re.fullmatch(r"[a-z0-9-]{1,60}", tool_slug) else "unknown"
+    file_format = str(file_format or "").lower()
+    return event, platform, tool_slug, file_format if file_format in FORMATS else "unknown"
 
 
-def update_job(job_id, **fields):
-    if not fields:
-        return
-    cols = ", ".join(f"{k} = ?" for k in fields)
-    with get_db() as conn:
-        conn.execute(
-            f"UPDATE downloads SET {cols} WHERE job_id = ?",
-            (*fields.values(), job_id),
-        )
-
-
-def finish_job(job_id, status, **fields):
-    update_job(job_id, status=status, **fields)
-    with get_db() as conn:
-        conn.execute(
-            "UPDATE downloads SET finished_at = datetime('now') WHERE job_id = ?",
-            (job_id,),
-        )
-
-
-def get_job(job_id, owner_id):
-    with get_db() as conn:
-        row = conn.execute(
-            "SELECT * FROM downloads WHERE job_id = ? AND owner_id = ?", (job_id, owner_id)
-        ).fetchone()
-    return dict(row) if row else None
-
-
-def list_history(owner_id, limit=50):
-    with get_db() as conn:
-        rows = conn.execute(
-            "SELECT job_id, url, title, quality, status, error, filename, filesize, created_at, finished_at "
-            "FROM downloads WHERE owner_id = ? ORDER BY id DESC LIMIT ?", (owner_id, limit)
-        ).fetchall()
-    return [dict(r) for r in rows]
-
-
-def delete_history_entry(job_id, owner_id):
-    with get_db() as conn:
-        conn.execute("DELETE FROM downloads WHERE job_id = ? AND owner_id = ?", (job_id, owner_id))
-
-
-def expired_files(minutes=60):
-    with get_db() as conn:
-        rows = conn.execute(
-            "SELECT job_id FROM downloads WHERE filename IS NOT NULL AND "
-            "finished_at < datetime('now', ?)", (f"-{minutes} minutes",)
-        ).fetchall()
-        conn.execute(
-            "UPDATE downloads SET filename = NULL WHERE filename IS NOT NULL AND "
-            "finished_at < datetime('now', ?)", (f"-{minutes} minutes",)
-        )
-    return [row[0] for row in rows]
+def _day(offset=0):
+    return (datetime.now(timezone.utc) - timedelta(days=offset)).strftime("%Y-%m-%d")
 
 
 def record_event(event, platform, tool_slug, file_format=None):
-    with get_db() as conn:
-        conn.execute(
-            "INSERT INTO events (event, platform, tool_slug, format) VALUES (?, ?, ?, ?)",
-            (event, platform, tool_slug, file_format),
-        )
+    """Count one event. Never raises: analytics must not break a request."""
+    event, platform, tool_slug, file_format = _clean(event, platform, tool_slug, file_format)
+    shared = store.get_store()
+    try:
+        if shared.persistent:
+            key = f"ev:{_day()}"
+            shared.pipeline([["HINCRBY", key, f"{event}|{platform}|{tool_slug}|{file_format}", 1],
+                             ["EXPIRE", key, RETENTION_DAYS * 86400]])
+            return
+        with get_db() as conn:
+            conn.execute("INSERT INTO events (event, platform, tool_slug, format) VALUES (?, ?, ?, ?)",
+                         (event, platform, tool_slug, file_format))
+    except (store.StoreError, sqlite3.Error):
+        logging.warning("Could not record the %s event", event)
 
 
-def metrics():
+def _rows(days):
+    shared = store.get_store()
+    if shared.persistent:
+        counts = shared.pipeline([["HGETALL", f"ev:{_day(offset)}"] for offset in range(days)])
+        for flat in counts:
+            flat = flat or []
+            for field, count in zip(flat[::2], flat[1::2]):
+                parts = field.split("|")
+                if len(parts) == 4:
+                    yield (*parts, int(count))
+        return
     with get_db() as conn:
-        total = conn.execute("SELECT COUNT(*) FROM downloads WHERE status = 'done'").fetchone()[0]
-        failures = conn.execute("SELECT COUNT(*) FROM downloads WHERE status = 'error'").fetchone()[0]
-        by_platform = conn.execute(
-            "SELECT platform, COUNT(*) AS count FROM events WHERE event = 'download_completed' "
-            "GROUP BY platform ORDER BY count DESC"
-        ).fetchall()
-        by_tool = conn.execute(
-            "SELECT tool_slug, COUNT(*) AS count FROM events WHERE event = 'download_completed' "
-            "GROUP BY tool_slug ORDER BY count DESC"
-        ).fetchall()
-        errors = conn.execute(
-            "SELECT event, COUNT(*) AS count FROM events WHERE event IN "
-            "('analysis_failed', 'processing_error', 'rate_limited') GROUP BY event"
-        ).fetchall()
-    return {"total_downloads": total, "failed_jobs": failures,
-            "downloads_by_platform": [dict(row) for row in by_platform],
-            "downloads_by_tool": [dict(row) for row in by_tool],
-            "errors": [dict(row) for row in errors]}
+        for row in conn.execute(
+                "SELECT event, platform, tool_slug, COALESCE(format, ''), COUNT(*) FROM events "
+                "WHERE created_at >= datetime('now', ?) GROUP BY 1, 2, 3, 4", (f"-{days} days",)):
+            yield tuple(row)
+
+
+def metrics(days=30):
+    by_event, by_platform, by_tool = {}, {}, {}
+    for event, platform, tool_slug, _format, count in _rows(days):
+        by_event[event] = by_event.get(event, 0) + count
+        if event == "download_completed":
+            by_platform[platform] = by_platform.get(platform, 0) + count
+            by_tool[tool_slug] = by_tool.get(tool_slug, 0) + count
+
+    def ranked(values, name):
+        return [{name: key, "count": value} for key, value in sorted(values.items(), key=lambda item: -item[1])]
+
+    return {"days": days,
+            "total_downloads": by_event.get("download_completed", 0),
+            "failed_downloads": by_event.get("download_failed", 0),
+            "downloads_by_platform": ranked(by_platform, "platform"),
+            "downloads_by_tool": ranked(by_tool, "tool_slug"),
+            "events": ranked(by_event, "event"),
+            "errors": [{"event": name, "count": by_event[name]}
+                       for name in ("analysis_failed", "processing_failed", "rate_limited") if name in by_event]}

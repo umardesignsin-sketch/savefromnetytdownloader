@@ -6,11 +6,14 @@ export function estimateBytes(durationSeconds, videoKbps, audioKbps = 0) {
   return durationSeconds * (videoKbps + audioKbps) * 1000 / 8;
 }
 
-export function formatEstimate(bytes) {
+// Matches SFN_MAX_DOWNLOAD_MB in limits.py; the page passes the live value.
+export const DEFAULT_LIMIT_MIB = 200;
+
+export function formatEstimate(bytes, limitMib = DEFAULT_LIMIT_MIB) {
   return {
     mb: (bytes / 1_000_000).toLocaleString('en-US', { maximumFractionDigits: 1 }),
     mib: (bytes / (1024 * 1024)).toLocaleString('en-US', { maximumFractionDigits: 1 }),
-    overLimit: bytes > 512 * 1024 * 1024,
+    overLimit: bytes > limitMib * 1024 * 1024,
   };
 }
 
@@ -38,6 +41,7 @@ export function estimateUrl(baseUrl, values) {
 if (typeof document !== 'undefined') {
   const form = document.getElementById('size-estimator');
   const result = document.getElementById('size-estimate-result');
+  const limitMib = Number(form.dataset.limitMib) || DEFAULT_LIMIT_MIB;
   const share = document.getElementById('size-calculator-share');
   const shareLink = document.getElementById('size-share-link');
   const shareButton = document.getElementById('size-share-copy');
@@ -54,8 +58,8 @@ if (typeof document !== 'undefined') {
     }
     try {
       const { minutes, seconds, videoKbps, audioKbps } = values;
-      const { mb, mib, overLimit } = formatEstimate(estimateBytes(minutes * 60 + seconds, videoKbps, audioKbps));
-      result.textContent = `Estimated size: ${mb} MB (${mib} MiB). ${overLimit ? 'This estimate exceeds SaveFromNet’s 512 MiB processing limit. Try a lower bitrate or shorter file.' : 'The actual finished file may differ.'}`;
+      const { mb, mib, overLimit } = formatEstimate(estimateBytes(minutes * 60 + seconds, videoKbps, audioKbps), limitMib);
+      result.textContent = `Estimated size: ${mb} MB (${mib} MiB). ${overLimit ? 'This estimate exceeds SaveFromNet’s ${limitMib} MiB processing limit. Try a lower bitrate or shorter file.' : 'The actual finished file may differ.'}`;
       shareLink.value = estimateUrl(window.location.origin + window.location.pathname, values);
       share.hidden = false;
       shareStatus.textContent = '';

@@ -417,7 +417,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Enlaces", "Un vídeo o Short público: youtube.com/watch, youtu.be o youtube.com/shorts"),
                 ("Opciones", "Vídeo MP4 o WebM con sonido, audio original y MP3 convertido, según la fuente"),
-                ("Límite", "Un contenido cada vez; archivos preparados de hasta 512 MB"),
+                ("Límite", "Un contenido cada vez; archivos preparados de hasta 200 MB"),
             ),
             steps=(
                 "Abre en YouTube el vídeo o Short que tienes derecho a guardar y copia su dirección desde la barra del navegador o con Compartir > Copiar enlace.",
@@ -439,7 +439,7 @@ LOCALIZED_GUIDES = {
                 )),
                 ("Por qué cambian las opciones entre vídeos", (
                     "YouTube guarda la imagen y el sonido de casi todos los vídeos en pistas separadas. El servidor solo muestra una fila de vídeo cuando encuentra una pista de audio compatible para unirla: los MP4 se combinan con audio M4A y los WebM con audio WebM. En YouTube nunca se ofrece un vídeo mudo como si fuera completo.",
-                    "Las opciones que superarían 512 MB no aparecen, y la lista llega como máximo a 2160 píxeles de altura. Por eso un vídeo largo puede quedarse sin 4K o sin 1080p aquí aunque el reproductor de YouTube los muestre.",
+                    "Las opciones que superarían 200 MB no aparecen, y la lista llega como máximo a 2160 píxeles de altura. Por eso un vídeo largo puede quedarse sin 4K o sin 1080p aquí aunque el reproductor de YouTube los muestre.",
                 )),
                 ("Audio original y MP3", (
                     "La fila «Original audio» es la pista de sonido tal como la entrega YouTube, normalmente en M4A o WebM, sin volver a codificarla. «Converted MP3» se crea con ffmpeg a partir de esa misma pista: es más compatible con reproductores antiguos, pero no mejora la calidad. La fila de MP3 no indica tamaño porque el archivo no existe hasta que se convierte.",
@@ -451,7 +451,7 @@ LOCALIZED_GUIDES = {
             faq=(
                 ("¿Qué diferencia hay con el descargador de vídeos de YouTube?", "Las dos páginas usan el mismo análisis. Esta muestra juntos el vídeo, el audio original y el MP3; el descargador de vídeos solo deja las filas de vídeo y no acepta enlaces /shorts/, que tienen su propia página."),
                 ("¿Funciona en el móvil?", "Sí. El formulario funciona en los navegadores actuales de Android e iPhone. Copia el enlace en la aplicación de YouTube con Compartir > Copiar enlace, pégalo aquí y guarda el archivo cuando esté listo; la carpeta depende de tu navegador."),
-                ("¿Cuánto tiempo se guarda el archivo preparado?", "Alrededor de una hora, y puede borrarse antes si el servidor se reinicia. Mientras tanto aparece en «Descargas recientes de este navegador», desde donde puedes volver a guardarlo."),
+                ("¿Cuánto tiempo se guarda el archivo preparado?", "No se guarda: el servidor lo envía directamente a tu navegador y borra su copia de trabajo en cuanto termina la transferencia. Mantén la pestaña abierta hasta que se guarde."),
                 ("¿Por qué falla un enlace que se ve bien en YouTube?", "El servidor consulta YouTube sin cuenta. Un vídeo privado, eliminado, en directo, con restricción de edad o de región, o bloqueado para accesos automáticos puede no devolver ninguna opción. No usamos tu sesión ni evitamos esos controles."),
             ),
             see_also=(
@@ -465,7 +465,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Enlaces", "Un vídeo público: youtube.com/watch?v= o youtu.be"),
                 ("Opciones", "Archivos de vídeo MP4 o WebM con sonido, según el vídeo"),
-                ("Límite", "Un vídeo terminado cada vez, de hasta 512 MB"),
+                ("Límite", "Un vídeo terminado cada vez, de hasta 200 MB"),
             ),
             steps=(
                 "Copia el enlace de un único vídeo público que te pertenezca o que tengas permiso para guardar: la dirección watch?v= del navegador o el enlace youtu.be de Compartir.",
@@ -488,8 +488,8 @@ LOCALIZED_GUIDES = {
                     "YouTube puede ofrecer la misma altura en MP4 y en WebM. Cada MP4 se combina con audio M4A y cada WebM con audio WebM, así que el archivo final conserva el contenedor que elijas. MP4 suele ser el más compatible con móviles, televisores y editores; WebM se abre en los navegadores actuales y en reproductores como VLC.",
                     "Cambiar la extensión de .webm a .mp4 no convierte el vídeo: el códec sigue siendo el mismo y algunos programas no lo abrirán.",
                 )),
-                ("1080p, 4K y el límite de 512 MB", (
-                    "Las resoluciones altas llegan sin sonido y el servidor solo las ofrece si puede unirles una pista de audio compatible. Además, se descartan las opciones que superarían 512 MB o 2160 píxeles de altura: no hay 8K, y un vídeo largo puede quedarse sin 4K o sin 1080p.",
+                ("1080p, 4K y el límite de 200 MB", (
+                    "Las resoluciones altas llegan sin sonido y el servidor solo las ofrece si puede unirles una pista de audio compatible. Además, se descartan las opciones que superarían 200 MB o 2160 píxeles de altura: no hay 8K, y un vídeo largo puede quedarse sin 4K o sin 1080p.",
                     "Si no aparece la resolución que esperabas, elige la más alta que sí muestra la tarjeta. Que el reproductor de YouTube ofrezca 4K no significa que haya un archivo 4K descargable aquí.",
                 )),
                 ("Shorts, listas y directos", (
@@ -513,7 +513,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Enlaces", "Un Short público con la forma youtube.com/shorts/ID"),
                 ("Opciones", "Archivos de vídeo MP4 o WebM con sonido devueltos para ese Short"),
-                ("Límite", "Un Short cada vez; archivos de hasta 512 MB"),
+                ("Límite", "Un Short cada vez; archivos de hasta 200 MB"),
             ),
             steps=(
                 "En la aplicación de YouTube, abre el Short, toca Compartir y elige Copiar enlace. En el ordenador, copia la dirección youtube.com/shorts/ de la barra del navegador.",
@@ -532,7 +532,7 @@ LOCALIZED_GUIDES = {
                 )),
                 ("Formatos de un Short vertical", (
                     "La mayoría de los Shorts son verticales, así que la altura suele ser la cifra mayor. La etiqueta de cada fila es la altura en píxeles que declara YouTube, y la tarjeta muestra también ancho × alto para que compruebes la orientación. Puede haber versiones MP4 y WebM de la misma altura; MP4 suele ser la más compatible con teléfonos y editores.",
-                    "Igual que con los vídeos normales, el servidor une imagen y sonido antes de entregarte el archivo y solo muestra las filas que puede combinar con audio. Las opciones de más de 512 MB o de más de 2160 píxeles de altura no aparecen.",
+                    "Igual que con los vídeos normales, el servidor une imagen y sonido antes de entregarte el archivo y solo muestra las filas que puede combinar con audio. Las opciones de más de 200 MB o de más de 2160 píxeles de altura no aparecen.",
                 )),
                 ("Solo el sonido de un Short", (
                     "Esta página muestra únicamente archivos de vídeo. Si quieres el audio, pega el mismo enlace /shorts/ en el convertidor de YouTube a MP3: allí verás la opción MP3 cuando el Short tenga una pista de sonido accesible. Un clip sin audio no puede convertirse en música o voz.",
@@ -597,7 +597,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Enlaces", "Un vídeo o Reel público: watch?v=, /videos/, /reel/, fb.watch o /share/v/"),
                 ("Opciones", "Los archivos de vídeo que Facebook entrega sin iniciar sesión"),
-                ("Límite", "Una publicación cada vez; archivos de hasta 512 MB"),
+                ("Límite", "Una publicación cada vez; archivos de hasta 200 MB"),
             ),
             steps=(
                 "Abre el vídeo o Reel en Facebook y copia su enlace: en la aplicación, con Compartir y después Copiar enlace; en el ordenador, desde la barra de direcciones o con la opción Copiar enlace del menú de la publicación.",
@@ -621,7 +621,7 @@ LOCALIZED_GUIDES = {
                 )),
                 ("Qué calidades puede devolver Facebook", (
                     "Facebook no siempre declara la altura de sus archivos. Cuando falta, la fila aparece como HD o SD según la etiqueta de la fuente, o como «Source video». Si la altura existe, verás cifras como 720p o 1080p y las dimensiones en píxeles. Que el reproductor muestre HD no garantiza una descarga HD aquí.",
-                    "Si la imagen y el sonido llegan por separado, el servidor los une dentro del límite de 512 MB. Si la publicación no tiene ninguna pista de sonido, la fila lo indica con «no audio». Un tamaño desconocido se muestra como tal en vez de inventar una cifra.",
+                    "Si la imagen y el sonido llegan por separado, el servidor los une dentro del límite de 200 MB. Si la publicación no tiene ninguna pista de sonido, la fila lo indica con «no audio». Un tamaño desconocido se muestra como tal en vez de inventar una cifra.",
                 )),
             ),
             faq=(
@@ -679,13 +679,13 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Plataformas", "YouTube, Instagram, TikTok, Facebook, Pinterest, Reddit, Threads y Dailymotion"),
                 ("Opciones", "Vídeo, audio o imágenes, según lo que devuelva la fuente"),
-                ("Límite", "Un enlace cada vez; archivos preparados de hasta 512 MB"),
+                ("Límite", "Un enlace cada vez; archivos preparados de hasta 200 MB"),
             ),
             steps=(
                 "Copia el enlace de la publicación concreta que quieres guardar, en cualquiera de las ocho plataformas compatibles. Puedes pegarlo con o sin https:// al principio.",
                 "Pulsa «Analizar enlace». El detector reconoce la plataforma por el dominio y la ruta y envía el enlace al extractor adecuado; un dominio no compatible se rechaza antes de hacer ninguna consulta.",
                 "Revisa la tarjeta: puede mostrar filas de vídeo, de audio o de imagen. Elige una de las que aparecen y pulsa «Preparar descarga».",
-                "Cuando aparezca «Guardar archivo», descárgalo desde tu navegador. El archivo temporal se borra al cabo de una hora, aproximadamente.",
+                "Cuando aparezca «Guardar archivo», tu navegador ya habrá empezado a guardarlo; si no, usa ese botón. El servidor no conserva ninguna copia.",
             ),
             links=(
                 ("youtube.com/watch?v=ID", "Un vídeo de YouTube; también sirven youtu.be/ID y youtube.com/shorts/ID."),
@@ -704,7 +704,7 @@ LOCALIZED_GUIDES = {
                 )),
                 ("Cómo se decide qué aparece en la tarjeta", (
                     "YouTube, Facebook, Reddit, Dailymotion y los vídeos de TikTok e Instagram pasan por un extractor que devuelve filas de vídeo por altura, en MP4 o WebM, además del audio original y un MP3 cuando hay sonido. Las publicaciones de Instagram, los Pins y las fotos de TikTok devuelven elementos originales, hasta 12 por enlace, cada uno con su extensión real. Threads ofrece como máximo un vídeo MP4.",
-                    "Ningún archivo puede superar 512 MB, y las filas de vídeo que lo superarían ni siquiera aparecen. El tamaño solo se muestra cuando la fuente da datos suficientes; el signo ≈ marca una estimación.",
+                    "Ningún archivo puede superar 200 MB, y las filas de vídeo que lo superarían ni siquiera aparecen. El tamaño solo se muestra cuando la fuente da datos suficientes; el signo ≈ marca una estimación.",
                 )),
                 ("Enlaces que no funcionan", (
                     "Un feed, una búsqueda, un tablero de Pinterest, una lista de reproducción o la portada de una red social no identifican un archivo concreto. Tampoco se procesan publicaciones privadas, eliminadas, en directo o que exigen iniciar sesión. Si el dominio no pertenece a una de las ocho plataformas, la página lo indica sin consultar ninguna web: SaveFromNet no descarga de sitios arbitrarios.",
@@ -714,7 +714,7 @@ LOCALIZED_GUIDES = {
                 ("¿Hay que pegar el enlace con https://?", "No. Si falta, se añade automáticamente. Los enlaces con puerto, usuario o contraseña se rechazan."),
                 ("¿Es mejor usar esta página o la de cada plataforma?", "El análisis es el mismo. Esta página muestra todas las opciones juntas; las páginas específicas filtran la lista y explican con más detalle los enlaces de su plataforma."),
                 ("¿Puedo pegar varios enlaces a la vez?", "No. Analiza un enlace cada vez y prepara una descarga por cada fila que elijas. Si analizas muchos enlaces seguidos y aparece «Demasiadas solicitudes», espera un minuto."),
-                ("¿Dónde se guarda el archivo?", "Donde tu navegador guarda las descargas. El archivo temporal se conserva alrededor de una hora en el servidor y, mientras tanto, aparece en «Descargas recientes de este navegador»."),
+                ("¿Dónde se guarda el archivo?", "Donde tu navegador guarda las descargas. El servidor no conserva el archivo; su título queda en «Descargas recientes de este navegador», que se guarda solo en tu dispositivo."),
             ),
             see_also=(
                 ("youtube-downloader", "YouTube: vídeo y audio"),
@@ -728,7 +728,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Enlaces", "Un vídeo o Short público: youtube.com/watch, youtu.be o youtube.com/shorts"),
                 ("Resultado", "Una sola opción: MP3 convertido a partir del audio accesible"),
-                ("Límite", "Un contenido cada vez; archivos de hasta 512 MB"),
+                ("Límite", "Un contenido cada vez; archivos de hasta 200 MB"),
             ),
             steps=(
                 "Abre el vídeo o Short que tienes derecho a guardar y copia su enlace con Compartir > Copiar enlace o desde la barra del navegador.",
@@ -771,7 +771,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Enlaces", "Un vídeo o Short público: youtube.com/watch, youtu.be o youtube.com/shorts"),
                 ("Resultado", "Solo filas MP4 con sonido, por altura"),
-                ("Límite", "Un contenido cada vez; hasta 512 MB y 2160 píxeles de altura"),
+                ("Límite", "Un contenido cada vez; hasta 200 MB y 2160 píxeles de altura"),
             ),
             steps=(
                 "Copia el enlace de un único vídeo o Short público que tengas derecho a guardar.",
@@ -791,7 +791,7 @@ LOCALIZED_GUIDES = {
                     "Las resoluciones altas de YouTube llegan sin sonido, así que el servidor solo ofrece una altura si puede unirle una pista de audio compatible. Nunca se entrega un MP4 mudo como si estuviera completo.",
                 )),
                 ("Por qué falta una resolución", (
-                    "Algunas alturas solo existen en WebM; esta página no las muestra y no las renombra como MP4. Si necesitas esa resolución en WebM, el descargador de vídeos de YouTube muestra los dos contenedores. También se descartan las opciones de más de 512 MB o de más de 2160 píxeles de altura, así que un vídeo largo puede quedarse sin 4K o sin 1080p.",
+                    "Algunas alturas solo existen en WebM; esta página no las muestra y no las renombra como MP4. Si necesitas esa resolución en WebM, el descargador de vídeos de YouTube muestra los dos contenedores. También se descartan las opciones de más de 200 MB o de más de 2160 píxeles de altura, así que un vídeo largo puede quedarse sin 4K o sin 1080p.",
                 )),
                 ("MP4 y compatibilidad", (
                     "MP4 es el contenedor que aceptan casi todos los móviles, televisores y editores, y por eso esta página se centra en él. Aun así, el códec de vídeo dentro del MP4 depende de lo que publique YouTube; si un dispositivo antiguo no reproduce el archivo, puede servir una altura menor o un reproductor como VLC.",
@@ -892,7 +892,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Enlaces", "Un vídeo /video/, una publicación de fotos /photo/ o un enlace corto vm.tiktok.com"),
                 ("Opciones", "Vídeo y sonido para los vídeos; imágenes, hasta 12, para las fotos"),
-                ("Límite", "Un enlace cada vez; archivos de hasta 512 MB"),
+                ("Límite", "Un enlace cada vez; archivos de hasta 200 MB"),
             ),
             steps=(
                 "En TikTok, toca Compartir en el vídeo o en la publicación de fotos y elige Copiar enlace. Normalmente obtendrás un enlace corto vm.tiktok.com o la dirección completa.",
@@ -974,7 +974,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Enlaces", "El enlace permanente de una publicación: reddit.com/r/comunidad/comments/ID/ o redd.it/ID"),
                 ("Opciones", "Archivos de vídeo por altura, con sonido cuando Reddit lo ofrece"),
-                ("Límite", "Una publicación cada vez; archivos de hasta 512 MB"),
+                ("Límite", "Una publicación cada vez; archivos de hasta 200 MB"),
             ),
             steps=(
                 "Abre la publicación con el vídeo y copia su dirección desde la barra del navegador. Debe contener /comments/ seguido del identificador.",
@@ -1014,7 +1014,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Enlaces", "Una publicación pública: threads.com/@usuario/post/ID"),
                 ("Resultado", "Como máximo un vídeo MP4 de origen"),
-                ("Límite", "Una publicación cada vez; archivos de hasta 512 MB"),
+                ("Límite", "Una publicación cada vez; archivos de hasta 200 MB"),
             ),
             steps=(
                 "En Threads, abre la publicación, toca Compartir y elige Copiar enlace, o copia la dirección desde el navegador.",
@@ -1035,7 +1035,7 @@ LOCALIZED_GUIDES = {
                     "Muchas publicaciones con vídeo no incluyen esa etiqueta para visitantes sin cuenta, y Threads puede redirigir al inicio de sesión. En ese caso la página indica que no hay un vídeo público. Los perfiles y los feeds no son enlaces a una publicación.",
                 )),
                 ("Si la preparación falla", (
-                    "La dirección del archivo que publica Meta es temporal. Si la preparación termina con un error porque el vídeo de origen ya no está disponible, vuelve a analizar el enlace para obtener una dirección nueva y prepara la descarga enseguida. El vídeo se transfiere tal cual, sin convertirlo, y la descarga se detiene si supera 512 MB.",
+                    "La dirección del archivo que publica Meta es temporal. Si la preparación termina con un error porque el vídeo de origen ya no está disponible, vuelve a analizar el enlace para obtener una dirección nueva y prepara la descarga enseguida. El vídeo se transfiere tal cual, sin convertirlo, y la descarga se detiene si supera 200 MB.",
                 )),
             ),
             faq=(
@@ -1055,7 +1055,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Enlaces", "Un vídeo público: dailymotion.com/video/ID o dai.ly/ID"),
                 ("Opciones", "Alturas en MP4 o WebM devueltas para ese vídeo"),
-                ("Límite", "Un vídeo cada vez; archivos de hasta 512 MB"),
+                ("Límite", "Un vídeo cada vez; archivos de hasta 200 MB"),
             ),
             steps=(
                 "Abre el vídeo en Dailymotion y copia su dirección o el enlace corto dai.ly del botón Compartir.",
@@ -1070,7 +1070,7 @@ LOCALIZED_GUIDES = {
             sections=(
                 ("Cómo leer las calidades", (
                     "Dailymotion puede ofrecer varias alturas del mismo vídeo. Cada fila indica el contenedor, la altura y, cuando la fuente informa de la tasa de bits y la duración, un tamaño aproximado marcado con ≈. Que el reproductor muestre una calidad no garantiza que un descargador sin cuenta reciba el mismo archivo.",
-                    "Una altura mayor suele ocupar más, pero el códec y la tasa de bits también cuentan. Las opciones que superarían 512 MB no aparecen, lo que puede dejar fuera las calidades altas de un vídeo largo.",
+                    "Una altura mayor suele ocupar más, pero el códec y la tasa de bits también cuentan. Las opciones que superarían 200 MB no aparecen, lo que puede dejar fuera las calidades altas de un vídeo largo.",
                 )),
                 ("Enlaces que no identifican un vídeo", (
                     "Los canales, las listas de reproducción y las búsquedas no son enlaces a un vídeo concreto, y el detector los rechaza. Los vídeos privados, eliminados o bloqueados por región tampoco se procesan; en ese último caso, la página indica que el contenido no está disponible en la región del servidor.",
@@ -1097,7 +1097,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Liens", "Une vidéo ou un Short public : youtube.com/watch, youtu.be ou youtube.com/shorts"),
                 ("Choix", "Vidéo MP4 ou WebM avec le son, audio d'origine et MP3 converti, selon la source"),
-                ("Limite", "Un contenu à la fois ; fichiers préparés jusqu'à 512 Mo"),
+                ("Limite", "Un contenu à la fois ; fichiers préparés jusqu'à 200 Mo"),
             ),
             steps=(
                 "Ouvrez sur YouTube la vidéo ou le Short que vous avez le droit d'enregistrer, puis copiez son adresse depuis la barre du navigateur ou via Partager > Copier le lien.",
@@ -1119,7 +1119,7 @@ LOCALIZED_GUIDES = {
                 )),
                 ("Pourquoi les choix varient d'une vidéo à l'autre", (
                     "YouTube stocke l'image et le son de la plupart des vidéos dans des pistes séparées. Le serveur n'affiche une ligne vidéo que s'il trouve une piste audio compatible à y associer : les MP4 sont réunis avec un audio M4A, les WebM avec un audio WebM. Sur YouTube, une vidéo muette n'est jamais proposée comme fichier complet.",
-                    "Les options qui dépasseraient 512 Mo n'apparaissent pas, et la liste s'arrête à 2160 pixels de hauteur. Une longue vidéo peut donc être privée de 4K ou de 1080p ici, même si le lecteur YouTube les propose.",
+                    "Les options qui dépasseraient 200 Mo n'apparaissent pas, et la liste s'arrête à 2160 pixels de hauteur. Une longue vidéo peut donc être privée de 4K ou de 1080p ici, même si le lecteur YouTube les propose.",
                 )),
                 ("Audio d'origine et MP3", (
                     "La ligne « Original audio » est la piste sonore telle que YouTube la fournit, généralement en M4A ou en WebM, sans réencodage. « Converted MP3 » est créé avec ffmpeg à partir de cette même piste : il est plus compatible avec les anciens lecteurs, mais n'améliore pas la qualité. La ligne MP3 n'indique pas de taille, car le fichier n'existe qu'après la conversion.",
@@ -1131,7 +1131,7 @@ LOCALIZED_GUIDES = {
             faq=(
                 ("Quelle différence avec le téléchargeur de vidéos YouTube ?", "Les deux pages utilisent la même analyse. Celle-ci affiche ensemble la vidéo, l'audio d'origine et le MP3 ; le téléchargeur de vidéos ne garde que les lignes vidéo et n'accepte pas les liens /shorts/, qui ont leur propre page."),
                 ("Est-ce que ça fonctionne sur mobile ?", "Oui. Le formulaire fonctionne dans les navigateurs récents sur Android et iPhone. Copiez le lien dans l'application YouTube via Partager > Copier le lien, collez-le ici, puis enregistrez le fichier une fois prêt ; le dossier dépend de votre navigateur."),
-                ("Combien de temps le fichier préparé reste-t-il disponible ?", "Environ une heure, et il peut disparaître plus tôt si le serveur redémarre. En attendant, il figure dans « Téléchargements récents de ce navigateur », d'où vous pouvez l'enregistrer de nouveau."),
+                ("Combien de temps le fichier préparé reste-t-il disponible ?", "Il n'est pas conservé : le serveur l'envoie directement à votre navigateur et supprime sa copie de travail dès la fin du transfert. Gardez l'onglet ouvert jusqu'à l'enregistrement."),
                 ("Pourquoi un lien qui s'affiche sur YouTube échoue-t-il ici ?", "Le serveur interroge YouTube sans compte. Une vidéo privée, supprimée, en direct, soumise à une limite d'âge ou de région, ou bloquée pour les accès automatisés peut ne renvoyer aucune option. Nous n'utilisons pas votre session et ne contournons pas ces contrôles."),
             ),
             see_also=(
@@ -1145,7 +1145,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Liens", "Une vidéo publique : youtube.com/watch?v= ou youtu.be"),
                 ("Choix", "Fichiers vidéo MP4 ou WebM avec le son, selon la vidéo"),
-                ("Limite", "Une vidéo terminée à la fois, jusqu'à 512 Mo"),
+                ("Limite", "Une vidéo terminée à la fois, jusqu'à 200 Mo"),
             ),
             steps=(
                 "Copiez le lien d'une seule vidéo publique qui vous appartient ou que vous avez le droit d'enregistrer : l'adresse watch?v= du navigateur ou le lien youtu.be du bouton Partager.",
@@ -1168,8 +1168,8 @@ LOCALIZED_GUIDES = {
                     "YouTube peut proposer la même hauteur en MP4 et en WebM. Chaque MP4 est associé à un audio M4A et chaque WebM à un audio WebM : le fichier final garde le conteneur choisi. Le MP4 est généralement le plus compatible avec les téléphones, téléviseurs et logiciels de montage ; le WebM s'ouvre dans les navigateurs récents et dans des lecteurs comme VLC.",
                     "Renommer un .webm en .mp4 ne convertit pas la vidéo : le codec reste le même et certains logiciels refuseront de l'ouvrir.",
                 )),
-                ("1080p, 4K et la limite de 512 Mo", (
-                    "Les hautes résolutions arrivent sans son, et le serveur ne les propose que s'il peut y associer une piste audio compatible. Les options qui dépasseraient 512 Mo ou 2160 pixels de hauteur sont aussi écartées : pas de 8K, et une longue vidéo peut perdre la 4K ou le 1080p.",
+                ("1080p, 4K et la limite de 200 Mo", (
+                    "Les hautes résolutions arrivent sans son, et le serveur ne les propose que s'il peut y associer une piste audio compatible. Les options qui dépasseraient 200 Mo ou 2160 pixels de hauteur sont aussi écartées : pas de 8K, et une longue vidéo peut perdre la 4K ou le 1080p.",
                     "Si la résolution attendue n'apparaît pas, choisissez la plus haute que la fiche affiche réellement. Qu'un lecteur YouTube propose la 4K ne signifie pas qu'un fichier 4K est téléchargeable ici.",
                 )),
                 ("Shorts, playlists et directs", (
@@ -1193,7 +1193,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Liens", "Un Short public au format youtube.com/shorts/ID"),
                 ("Choix", "Fichiers vidéo MP4 ou WebM avec le son renvoyés pour ce Short"),
-                ("Limite", "Un Short à la fois ; fichiers jusqu'à 512 Mo"),
+                ("Limite", "Un Short à la fois ; fichiers jusqu'à 200 Mo"),
             ),
             steps=(
                 "Dans l'application YouTube, ouvrez le Short, touchez Partager puis Copier le lien. Sur ordinateur, copiez l'adresse youtube.com/shorts/ dans la barre du navigateur.",
@@ -1212,7 +1212,7 @@ LOCALIZED_GUIDES = {
                 )),
                 ("Les formats d'un Short vertical", (
                     "La plupart des Shorts sont verticaux : la hauteur est alors généralement le plus grand des deux chiffres. L'étiquette de chaque ligne correspond à la hauteur en pixels déclarée par YouTube, et la fiche affiche aussi largeur × hauteur pour vérifier l'orientation. Une même hauteur peut exister en MP4 et en WebM ; le MP4 est généralement le plus compatible avec les téléphones et les logiciels de montage.",
-                    "Comme pour les vidéos classiques, le serveur assemble l'image et le son avant de vous remettre le fichier et n'affiche que les lignes qu'il peut associer à un audio. Les options de plus de 512 Mo ou de plus de 2160 pixels de hauteur n'apparaissent pas.",
+                    "Comme pour les vidéos classiques, le serveur assemble l'image et le son avant de vous remettre le fichier et n'affiche que les lignes qu'il peut associer à un audio. Les options de plus de 200 Mo ou de plus de 2160 pixels de hauteur n'apparaissent pas.",
                 )),
                 ("Seulement le son d'un Short", (
                     "Cette page n'affiche que des fichiers vidéo. Pour l'audio, collez le même lien /shorts/ dans le convertisseur YouTube en MP3 : l'option MP3 y apparaît si le Short possède une piste sonore accessible. Un clip muet ne peut pas devenir de la musique ou de la parole.",
@@ -1277,7 +1277,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Liens", "Une vidéo ou un Reel public : watch?v=, /videos/, /reel/, fb.watch ou /share/v/"),
                 ("Choix", "Les fichiers vidéo que Facebook fournit sans connexion"),
-                ("Limite", "Une publication à la fois ; fichiers jusqu'à 512 Mo"),
+                ("Limite", "Une publication à la fois ; fichiers jusqu'à 200 Mo"),
             ),
             steps=(
                 "Ouvrez la vidéo ou le Reel sur Facebook et copiez son lien : dans l'application, via Partager puis Copier le lien ; sur ordinateur, depuis la barre d'adresse ou l'option Copier le lien du menu de la publication.",
@@ -1301,7 +1301,7 @@ LOCALIZED_GUIDES = {
                 )),
                 ("Les qualités que Facebook peut renvoyer", (
                     "Facebook ne déclare pas toujours la hauteur de ses fichiers. Dans ce cas, la ligne s'affiche comme HD ou SD selon l'étiquette de la source, ou comme « Source video ». Si la hauteur est connue, vous verrez 720p ou 1080p et les dimensions en pixels. Qu'un lecteur affiche HD ne garantit pas un téléchargement HD ici.",
-                    "Si l'image et le son arrivent séparément, le serveur les assemble dans la limite de 512 Mo. Si la publication n'a aucune piste sonore, la ligne l'indique par « no audio ». Une taille inconnue reste affichée comme telle au lieu d'un chiffre inventé.",
+                    "Si l'image et le son arrivent séparément, le serveur les assemble dans la limite de 200 Mo. Si la publication n'a aucune piste sonore, la ligne l'indique par « no audio ». Une taille inconnue reste affichée comme telle au lieu d'un chiffre inventé.",
                 )),
             ),
             faq=(
@@ -1359,13 +1359,13 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Plateformes", "YouTube, Instagram, TikTok, Facebook, Pinterest, Reddit, Threads et Dailymotion"),
                 ("Choix", "Vidéo, audio ou images, selon ce que renvoie la source"),
-                ("Limite", "Un lien à la fois ; fichiers préparés jusqu'à 512 Mo"),
+                ("Limite", "Un lien à la fois ; fichiers préparés jusqu'à 200 Mo"),
             ),
             steps=(
                 "Copiez le lien de la publication précise que vous voulez enregistrer, sur l'une des huit plateformes prises en charge. Vous pouvez le coller avec ou sans https:// au début.",
                 "Cliquez sur « Analyser le lien ». Le détecteur reconnaît la plateforme d'après le domaine et le chemin, puis transmet le lien à l'extracteur adapté ; un domaine non pris en charge est refusé avant toute requête.",
                 "Examinez la fiche : elle peut contenir des lignes vidéo, audio ou image. Choisissez l'une de celles qui s'affichent, puis cliquez sur « Préparer le téléchargement ».",
-                "Quand « Enregistrer le fichier » apparaît, téléchargez-le depuis votre navigateur. Le fichier temporaire est supprimé au bout d'une heure environ.",
+                "Quand « Enregistrer le fichier » apparaît, votre navigateur a déjà commencé l'enregistrement ; sinon, utilisez ce bouton. Le serveur ne conserve aucune copie.",
             ),
             links=(
                 ("youtube.com/watch?v=ID", "Une vidéo YouTube ; youtu.be/ID et youtube.com/shorts/ID fonctionnent aussi."),
@@ -1384,7 +1384,7 @@ LOCALIZED_GUIDES = {
                 )),
                 ("Comment le contenu de la fiche est déterminé", (
                     "YouTube, Facebook, Reddit, Dailymotion ainsi que les vidéos TikTok et Instagram passent par un extracteur qui renvoie des lignes vidéo par hauteur, en MP4 ou en WebM, plus l'audio d'origine et un MP3 quand il y a du son. Les publications Instagram, les épingles et les photos TikTok renvoient des éléments d'origine, jusqu'à 12 par lien, chacun avec sa véritable extension. Threads propose au plus une vidéo MP4.",
-                    "Aucun fichier ne peut dépasser 512 Mo, et les lignes vidéo qui dépasseraient cette limite n'apparaissent même pas. La taille ne s'affiche que si la source fournit assez de données ; le signe ≈ indique une estimation.",
+                    "Aucun fichier ne peut dépasser 200 Mo, et les lignes vidéo qui dépasseraient cette limite n'apparaissent même pas. La taille ne s'affiche que si la source fournit assez de données ; le signe ≈ indique une estimation.",
                 )),
                 ("Les liens qui ne fonctionnent pas", (
                     "Un fil, une recherche, un tableau Pinterest, une playlist ou la page d'accueil d'un réseau social ne désignent pas un fichier précis. Les publications privées, supprimées, en direct ou réservées aux comptes connectés ne sont pas traitées non plus. Si le domaine n'appartient pas à l'une des huit plateformes, la page le signale sans interroger aucun site : SaveFromNet ne télécharge pas depuis des sites arbitraires.",
@@ -1394,7 +1394,7 @@ LOCALIZED_GUIDES = {
                 ("Faut-il coller le lien avec https:// ?", "Non. S'il manque, il est ajouté automatiquement. Les liens contenant un port, un nom d'utilisateur ou un mot de passe sont refusés."),
                 ("Vaut-il mieux utiliser cette page ou celle de la plateforme ?", "L'analyse est la même. Cette page affiche toutes les options ensemble ; les pages spécialisées filtrent la liste et détaillent les liens de leur plateforme."),
                 ("Puis-je coller plusieurs liens à la fois ?", "Non. Analysez un lien à la fois et préparez un téléchargement par ligne choisie. Si vous analysez beaucoup de liens d'affilée et que « Trop de demandes » s'affiche, attendez une minute."),
-                ("Où le fichier est-il enregistré ?", "Là où votre navigateur enregistre les téléchargements. Le fichier temporaire reste environ une heure sur le serveur et figure entre-temps dans « Téléchargements récents de ce navigateur »."),
+                ("Où le fichier est-il enregistré ?", "Là où votre navigateur enregistre les téléchargements. Le serveur ne conserve pas le fichier ; son titre reste dans « Téléchargements récents de ce navigateur », stocké uniquement sur votre appareil."),
             ),
             see_also=(
                 ("youtube-downloader", "YouTube : vidéo et audio"),
@@ -1408,7 +1408,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Liens", "Une vidéo ou un Short public : youtube.com/watch, youtu.be ou youtube.com/shorts"),
                 ("Résultat", "Une seule option : un MP3 converti depuis l'audio accessible"),
-                ("Limite", "Un contenu à la fois ; fichiers jusqu'à 512 Mo"),
+                ("Limite", "Un contenu à la fois ; fichiers jusqu'à 200 Mo"),
             ),
             steps=(
                 "Ouvrez la vidéo ou le Short que vous avez le droit d'enregistrer et copiez son lien via Partager > Copier le lien ou depuis la barre du navigateur.",
@@ -1451,7 +1451,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Liens", "Une vidéo ou un Short public : youtube.com/watch, youtu.be ou youtube.com/shorts"),
                 ("Résultat", "Uniquement des lignes MP4 avec le son, par hauteur"),
-                ("Limite", "Un contenu à la fois ; jusqu'à 512 Mo et 2160 pixels de hauteur"),
+                ("Limite", "Un contenu à la fois ; jusqu'à 200 Mo et 2160 pixels de hauteur"),
             ),
             steps=(
                 "Copiez le lien d'une seule vidéo ou d'un seul Short public que vous avez le droit d'enregistrer.",
@@ -1471,7 +1471,7 @@ LOCALIZED_GUIDES = {
                     "Les hautes résolutions de YouTube arrivent sans son ; le serveur ne propose donc une hauteur que s'il peut y associer une piste audio compatible. Un MP4 muet n'est jamais présenté comme complet.",
                 )),
                 ("Pourquoi une résolution manque", (
-                    "Certaines hauteurs n'existent qu'en WebM ; cette page ne les affiche pas et ne les renomme pas en MP4. Si vous avez besoin de cette résolution en WebM, le téléchargeur de vidéos YouTube montre les deux conteneurs. Les options de plus de 512 Mo ou de plus de 2160 pixels de hauteur sont aussi écartées : une longue vidéo peut donc perdre la 4K ou le 1080p.",
+                    "Certaines hauteurs n'existent qu'en WebM ; cette page ne les affiche pas et ne les renomme pas en MP4. Si vous avez besoin de cette résolution en WebM, le téléchargeur de vidéos YouTube montre les deux conteneurs. Les options de plus de 200 Mo ou de plus de 2160 pixels de hauteur sont aussi écartées : une longue vidéo peut donc perdre la 4K ou le 1080p.",
                 )),
                 ("MP4 et compatibilité", (
                     "Le MP4 est le conteneur accepté par presque tous les téléphones, téléviseurs et logiciels de montage, d'où cette page dédiée. Le codec vidéo qu'il contient dépend toutefois de ce que publie YouTube ; si un ancien appareil ne lit pas le fichier, une hauteur plus faible ou un lecteur comme VLC peut aider.",
@@ -1572,7 +1572,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Liens", "Une vidéo /video/, une publication photo /photo/ ou un lien court vm.tiktok.com"),
                 ("Choix", "Vidéo et son pour les vidéos ; images, jusqu'à 12, pour les photos"),
-                ("Limite", "Un lien à la fois ; fichiers jusqu'à 512 Mo"),
+                ("Limite", "Un lien à la fois ; fichiers jusqu'à 200 Mo"),
             ),
             steps=(
                 "Dans TikTok, touchez Partager sur la vidéo ou la publication photo, puis Copier le lien. Vous obtenez généralement un lien court vm.tiktok.com ou l'adresse complète.",
@@ -1654,7 +1654,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Liens", "Le permalien d'une publication : reddit.com/r/communauté/comments/ID/ ou redd.it/ID"),
                 ("Choix", "Fichiers vidéo par hauteur, avec le son quand Reddit le fournit"),
-                ("Limite", "Une publication à la fois ; fichiers jusqu'à 512 Mo"),
+                ("Limite", "Une publication à la fois ; fichiers jusqu'à 200 Mo"),
             ),
             steps=(
                 "Ouvrez la publication contenant la vidéo et copiez son adresse depuis la barre du navigateur. Elle doit contenir /comments/ suivi de l'identifiant.",
@@ -1694,7 +1694,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Liens", "Une publication publique : threads.com/@utilisateur/post/ID"),
                 ("Résultat", "Au plus une vidéo MP4 d'origine"),
-                ("Limite", "Une publication à la fois ; fichiers jusqu'à 512 Mo"),
+                ("Limite", "Une publication à la fois ; fichiers jusqu'à 200 Mo"),
             ),
             steps=(
                 "Dans Threads, ouvrez la publication, touchez Partager puis Copier le lien, ou copiez l'adresse depuis le navigateur.",
@@ -1715,7 +1715,7 @@ LOCALIZED_GUIDES = {
                     "Beaucoup de publications vidéo n'incluent pas cette balise pour les visiteurs non connectés, et Threads peut rediriger vers la connexion. La page indique alors qu'aucune vidéo publique n'est disponible. Les profils et les fils ne sont pas des liens vers une publication.",
                 )),
                 ("Si la préparation échoue", (
-                    "L'adresse du fichier publiée par Meta est temporaire. Si la préparation se termine par une erreur parce que la vidéo source n'est plus disponible, analysez de nouveau le lien pour obtenir une adresse fraîche et lancez aussitôt le téléchargement. La vidéo est transférée telle quelle, sans conversion, et le téléchargement s'arrête si elle dépasse 512 Mo.",
+                    "L'adresse du fichier publiée par Meta est temporaire. Si la préparation se termine par une erreur parce que la vidéo source n'est plus disponible, analysez de nouveau le lien pour obtenir une adresse fraîche et lancez aussitôt le téléchargement. La vidéo est transférée telle quelle, sans conversion, et le téléchargement s'arrête si elle dépasse 200 Mo.",
                 )),
             ),
             faq=(
@@ -1735,7 +1735,7 @@ LOCALIZED_GUIDES = {
             facts=(
                 ("Liens", "Une vidéo publique : dailymotion.com/video/ID ou dai.ly/ID"),
                 ("Choix", "Hauteurs en MP4 ou WebM renvoyées pour cette vidéo"),
-                ("Limite", "Une vidéo à la fois ; fichiers jusqu'à 512 Mo"),
+                ("Limite", "Une vidéo à la fois ; fichiers jusqu'à 200 Mo"),
             ),
             steps=(
                 "Ouvrez la vidéo sur Dailymotion et copiez son adresse, ou le lien court dai.ly du bouton Partager.",
@@ -1750,7 +1750,7 @@ LOCALIZED_GUIDES = {
             sections=(
                 ("Lire les qualités", (
                     "Dailymotion peut proposer plusieurs hauteurs d'une même vidéo. Chaque ligne indique le conteneur, la hauteur et, quand la source donne le débit et la durée, une taille approximative précédée de ≈. Qu'un lecteur affiche une qualité ne garantit pas qu'un téléchargeur sans compte reçoive le même fichier.",
-                    "Une hauteur plus élevée prend généralement plus de place, mais le codec et le débit comptent aussi. Les options qui dépasseraient 512 Mo n'apparaissent pas, ce qui peut écarter les hautes qualités d'une longue vidéo.",
+                    "Une hauteur plus élevée prend généralement plus de place, mais le codec et le débit comptent aussi. Les options qui dépasseraient 200 Mo n'apparaissent pas, ce qui peut écarter les hautes qualités d'une longue vidéo.",
                 )),
                 ("Les liens qui ne désignent pas une vidéo", (
                     "Les chaînes, playlists et recherches ne sont pas des liens vers une vidéo précise, et le détecteur les refuse. Les vidéos privées, supprimées ou bloquées par région ne sont pas traitées non plus ; dans ce dernier cas, la page indique que le contenu est indisponible dans la région du serveur.",

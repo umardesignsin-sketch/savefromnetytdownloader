@@ -11,28 +11,26 @@ The existing batch converter remains free for five images. Batch Pro is an optio
 
 Create separate test-mode credentials and a test product if test transactions are needed. Do not reuse the live key in test mode.
 
-## Cloudflare configuration
+## Vercel configuration
 
-Set these on the SaveFromNet Worker through Cloudflare's secret manager. Do not put key or signing-secret values in source files or chat messages.
+Set these as Production environment variables on the Vercel project (`vercel env add NAME production`). Do not put key or signing-secret values in source files or chat messages. The project also needs Redis (Upstash) connected; without it Batch Pro reports itself unavailable.
 
 | Name | Value |
 | --- | --- |
 | `DODO_API_KEY` | Dodo test or live API key |
 | `DODO_BATCH_PRODUCT_ID` | Product ID for that same mode |
 | `DODO_WEBHOOK_SECRET` | Signing secret for the configured webhook endpoint |
-| `BATCH_TIER_SIGNING_KEY` | A separate random secret, at least 32 bytes, shared with the processing container through its environment |
 | `DODO_MODE` | `live` for the configured product and key |
-| `BATCH_PASS_ENABLED` | `true` on the live Worker after the backend and hosted checkout checks |
+| `BATCH_PASS_ENABLED` | `true` after the backend and hosted checkout checks |
 
-`BATCH_TIER_SIGNING_KEY` is passed from the Worker secret to the container by `DownloaderContainer.envVars`. The Worker strips client-supplied tier headers and signs the paid tier. Flask verifies the signature and rejects forged or old headers. The live container image is pinned to `4a7b3dc85c2911c846d4362029c08bc86e6113c7` and contains the ten-image code.
+`batch_pass.py` handles checkout, the webhook, status and recovery. The image batch route reads the pass straight from Redis, so there is no signed tier header any more.
 
-## Deployed release and verification
+## History
 
-- The Worker and container are live on `savefromnet.fun` with Batch Pro enabled. The source image tag is `4a7b3dc85c2911c846d4362029c08bc86e6113c7`.
-- Live checks passed: one-image conversion returned a ZIP, six images were rejected at the free five-image limit, the checkout API created a secure hosted Dodo session and pending pass cookie, an unsigned webhook request was rejected, and a signed no-op probe returned 200 using Dodo's current webhook secret.
-- A real paid transaction, automatic pass fulfillment, recovery in another browser, and refund revocation still need an owner-controlled purchase and refund to verify end to end. No charge was made during deployment.
-- For a future image rebuild, generate short-lived Cloudflare registry credentials with Wrangler, store them as encrypted GitHub Actions secrets `CF_REGISTRY_USERNAME` and `CF_REGISTRY_PASSWORD`, run the manual `build-container.yml` workflow, pin its commit tag in `wrangler.jsonc`, then deploy. Remove the temporary GitHub secrets after a successful build.
+- Batch Pro first ran on the Cloudflare Worker with Durable Object storage (container image `4a7b3dc85c2911c846d4362029c08bc86e6113c7`). That storage was not migrated when the site moved to Vercel in December 2026, so passes bought there do not carry over.
+- Earlier live checks on Cloudflare: one-image conversion returned a ZIP, six images were rejected at the free limit, checkout created a hosted Dodo session and pending pass cookie, an unsigned webhook was rejected, and a signed no-op probe returned 200.
+- A real paid transaction, automatic fulfillment, recovery in another browser, and refund revocation still need an owner-controlled purchase and refund to verify end to end.
 
-The pass is represented by a secure, HttpOnly, first-party cookie. Buyers can reveal and save a recovery code to use the pass in another browser. The code grants access; they should keep it private. Cloudflare Durable Object storage retains the order and pass state for about 45 days and removes it automatically afterward. Payment confirmation comes only from a verified Dodo webhook. A redirect query string cannot grant access.
+The pass is represented by a secure, HttpOnly, first-party cookie. Buyers can reveal and save a recovery code to use the pass in another browser. The code grants access; they should keep it private. Redis retains the order and pass state (`bp:<order id>`) for about 45 days and removes it automatically afterward. Payment confirmation comes only from a verified Dodo webhook. A redirect query string cannot grant access.
 
 Official references: [Dodo checkout sessions](https://docs.dodopayments.com/developer-resources/checkout-session), [Dodo webhook integration](https://docs.dodopayments.com/developer-resources/integration-guide), [Dodo metadata](https://docs.dodopayments.com/api-reference/metadata), [Cloudflare container secrets](https://developers.cloudflare.com/containers/examples/env-vars-and-secrets/).

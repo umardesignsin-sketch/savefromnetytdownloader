@@ -1,7 +1,8 @@
-"""Render SEO pages once for Cloudflare's edge asset service.
+"""Render the public pages and assets into dist/ for Vercel's CDN.
 
-Flask remains the local renderer and API; the Worker serves these pages without
-starting a Container. Re-run before every Worker deployment.
+Vercel runs this as the build command (see vercel.json); the Python function
+in api/index.py answers only the API and dashboard routes. Flask remains the
+local renderer, so `python app.py` still serves every page during development.
 """
 
 from pathlib import Path
@@ -49,8 +50,6 @@ def main():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
     shutil.copy2(BASE / "sw.js", DIST / "sw.js")
-    shutil.copy2(BASE / "_headers", DIST / "_headers")
-    shutil.copy2(BASE / "_redirects", DIST / "_redirects")
     print(f"Rendered {len(TOOLS)} media tools, {len(LANGUAGE_UI) * (1 + len(PUBLISHED_SLUGS))} localized pages, {len(IMAGE_TOOLS)} image tools, {len(GUIDES)} guides, {len(PAGES)} public pages, homepage, and site assets to {DIST}")
 
 

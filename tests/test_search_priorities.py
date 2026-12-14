@@ -60,8 +60,8 @@ class Y2MateAlternativeTests(unittest.TestCase):
         self.assertEqual(sitemap.count("<loc>https://savefromnet.fun/y2mate-alternative</loc>"), 1)
         self.assertIn('href="/y2mate-alternative"', self.client.get("/tools").get_data(as_text=True))
         self.assertIn('href="/y2mate-alternative"', self.client.get("/youtube-downloader").get_data(as_text=True))
-        rules = [line.split() for line in (ROOT / "_redirects").read_text(encoding="utf-8").splitlines()
-                 if line and not line.startswith("#")]
+        rules = [[rule["source"], rule["destination"], str(rule["statusCode"])]
+                 for rule in json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))["redirects"]]
         self.assertNotIn("/y2mate-alternative", [source for source, _, _ in rules])
         self.assertIn(["/compare/y2mate", "/y2mate-alternative", "301"], rules)
 

@@ -14,6 +14,7 @@ _tmp = tempfile.TemporaryDirectory()
 os.environ["DB_PATH"] = os.path.join(_tmp.name, "test.db")
 os.environ["DOWNLOAD_DIR"] = os.path.join(_tmp.name, "downloads")
 
+import limits  # noqa: E402
 from app import app  # noqa: E402
 from image_tools import IMAGE_TOOLS  # noqa: E402
 
@@ -93,7 +94,7 @@ class ImageToolTests(unittest.TestCase):
         self.assertEqual(response.json["code"], "invalid_image")
         wrong = self.convert("png-to-heic", "JPEG")
         self.assertEqual(wrong.status_code, 422)
-        large = app.test_client().post("/api/image/process", data={"tool": "png-to-heic", "image": (io.BytesIO(b"x" * (8 * 1024 * 1024 + 1)), "large.png")})
+        large = app.test_client().post("/api/image/process", data={"tool": "png-to-heic", "image": (io.BytesIO(b"x" * (limits.IMAGE_UPLOAD_BYTES + 1)), "large.png")})
         self.assertEqual(large.status_code, 422)
 
     def test_animated_and_oversized_dimensions_are_rejected(self):

@@ -42,8 +42,9 @@
     status.classList.remove('error');
     const thumbnail = form.dataset.mode === 'thumbnail';
     const selected = thumbnail ? null : document.getElementById('utility-file').files[0];
-    if (!thumbnail && (!selected || selected.size > 16 * 1024 * 1024)) {
-      status.textContent = 'Choose a media file no larger than 16 MB.';
+    const maxMb = Number(document.body.dataset.mediaMb) || 4;
+    if (!thumbnail && (!selected || selected.size > maxMb * 1024 * 1024)) {
+      status.textContent = `Choose a media file no larger than ${maxMb} MB.`;
       status.classList.add('error');
       return;
     }

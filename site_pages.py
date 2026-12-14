@@ -5,6 +5,7 @@ downloader experiences and guides remain in tools.py and guides.py.
 """
 
 from dataclasses import dataclass
+from limits import BATCH_UPLOAD_MB, IMAGE_UPLOAD_MB
 
 
 CONTACT_EMAIL = "umarisaloneenough@gmail.com"
@@ -83,7 +84,7 @@ PAGES = (
                 "These converters process still images. Animated WebP, multi-frame HEIC and other animated or multi-frame uploads are rejected rather than silently reduced to one frame. A Live Photo's video component is outside the still-image workflow.",
             ), (("/heic-to-png", "Convert HEIC to PNG"), ("/png-to-heic", "Convert PNG to HEIC"))),
             Section("Work within the actual tool limits", (
-                "Upload one supported still image of up to 8 MB, 20 megapixels and 8192 pixels on either side. The server decodes it in memory, applies orientation, rebuilds the pixels without source EXIF metadata, and returns the converted file to your browser. It does not add the image to media-download history.",
+                f"Upload one supported still image of up to {IMAGE_UPLOAD_MB} MB, 20 megapixels and 8192 pixels on either side. The server decodes it in memory, applies orientation, rebuilds the pixels without source EXIF metadata, and returns the converted file to your browser. It does not add the image to media-download history.",
                 "If an upload is already near the limit, resize the original first. The resizer preserves aspect ratio and only reduces width; it keeps the original file type. For photo compression, compare appearance as well as the reported byte counts before discarding a source file.",
             ), (("/image-resizer", "Resize an image without stretching it"), ("/tools#image-tools", "Browse all working image tools"))),
         ),
@@ -103,7 +104,7 @@ PAGES = (
                 "Source websites can change their formats or restrict requests without notice. An error is shown when a link cannot be analyzed or processed.",
             ), (("/guides", "Read practical guides"),)),
             Section("Temporary processing", (
-                "Completed files are held temporarily and normally removed after about an hour. The processing container can restart sooner. Signed links expire after 15 minutes; your browser's recent history can issue a fresh link while the file still exists.",
+                "A prepared file exists only in temporary storage while it is sent to the browser that requested it, and the server deletes it as soon as the transfer ends. Analysis results expire after ten minutes.",
             ), (("/privacy-policy", "How data is handled"), ("/contact", "Contact us"))),
         ),
         "AboutPage",
@@ -131,12 +132,12 @@ PAGES = (
         "This policy describes the current public downloader and utility tools. Last updated December 9, 2026.",
         (
             Section("Information used for a download", (
-                "When you submit a URL, the server processes that URL, the selected tool and format, and job status to complete your request. A browser identifier cookie associates an analysis and temporary download with the browser that requested it. The cookie lasts up to 30 days unless you clear it.",
-                "The processing container keeps job metadata, including the submitted URL and file details, in temporary local storage. Finished files are normally removed after about an hour and may disappear sooner if the container restarts. You can delete an entry and its file from the recent downloads section.",
+                "When you submit a URL, the server processes that URL, the selected tool and format, and job status to complete your request. A browser identifier cookie associates an analysis with the browser that requested it. The cookie lasts up to 30 days unless you clear it.",
+                "The server does not keep a list of your downloads. A prepared file exists only in temporary storage while it is sent to your browser and is deleted when the transfer ends. The recent downloads list is saved in your own browser's local storage, and you can remove entries there.",
             )),
             Section("Image conversions", (
                 "If you use an image tool, the uploaded still image is decoded and converted in memory. The image bytes are returned in the response and are not added to download history or saved as a temporary media file. The batch image converter returns up to five processed files together in a ZIP response, or ten with an active Batch Pro pass.",
-                "Image tools limit upload size and pixel dimensions. The batch tool limits the total upload to 20 MB and the ZIP output to 32 MB. Processing strips embedded source metadata such as location information from output files. Your browser keeps the result until you download it or leave the page.",
+                f"Image tools limit upload size and pixel dimensions. The batch tool limits the total upload to {BATCH_UPLOAD_MB} MB and the ZIP output to 32 MB. Processing strips embedded source metadata such as location information from output files. Your browser keeps the result until you download it or leave the page.",
             )),
             Section("Translation, forecasts, photos and calculators", (
                 "Arithmetic in the free calculator and the VAT, GST and sales tax calculators runs in your browser. The portrait background remover and the passport photo tools also process your selected image on your device; their MediaPipe runtime downloads from jsDelivr and face and segmentation models download from Google's model host. The image is not sent to SaveFromNet for these tools.",
@@ -144,13 +145,13 @@ PAGES = (
             )),
             Section("Optional Batch Pro purchases", (
                 "If you choose to buy a Batch Pro pass, Dodo Payments handles checkout, billing details, payment methods, taxes, and receipts. SaveFromNet sends an internal order reference to Dodo and receives a payment status and payment reference through a signed webhook. SaveFromNet does not receive your card details.",
-                "An essential first-party pass cookie identifies the purchase in your browser. A Cloudflare Durable Object stores a hash of its recovery token, the checkout reference, payment reference, pass status, and expiry for up to about 45 days. You may display and save a recovery code to restore the pass in another browser; anyone with that code can use the pass, so keep it private. Clearing the cookie without saving the code can make the pass inaccessible.",
+                "An essential first-party pass cookie identifies the purchase in your browser. SaveFromNet's hosted key-value database stores a hash of its recovery token, the checkout reference, payment reference, pass status, and expiry for up to about 45 days. You may display and save a recovery code to restore the pass in another browser; anyone with that code can use the pass, so keep it private. Clearing the cookie without saving the code can make the pass inaccessible.",
             ), (("https://dodopayments.com/privacy-policy", "Dodo Payments privacy policy"),)),
             Section("Limits and aggregate measurement", (
-                "Cloudflare uses the requesting IP address to apply rate limits. SaveFromNet records aggregate events such as platform, tool, format and success or failure. The analytics event payload does not include the submitted URL or a browser identifier.",
-                "For operational visitor counts, a first-party page signal sends a page-view or active-tab heartbeat to Cloudflare. We derive a one-day keyed hash from the request IP address and browser type to estimate unique and live visitors by country. The dashboard does not store the raw IP address or submitted media URLs; visitor records are deleted after about two days. This measurement does not set an analytics cookie, and browsers that block the signal are not counted.",
+                "The requesting IP address is used to apply rate limits; those counters expire within minutes. SaveFromNet records aggregate events such as platform, tool, format and success or failure. The analytics event payload does not include the submitted URL or a browser identifier.",
+                "For operational visitor counts, a first-party page signal sends a page-view or active-tab heartbeat to SaveFromNet. We derive a one-day keyed hash from the request IP address and browser type to estimate unique and live visitors by country. The dashboard does not store the raw IP address or submitted media URLs; visitor records are deleted after about two days. This measurement does not set an analytics cookie, and browsers that block the signal are not counted.",
                 "The site also uses Google Analytics. Its tag measures page visits and browser or device information and may set a first-party _ga cookie to distinguish visits. Visitors in the UK, the EU and the wider EEA are asked first, and the tag loads only if they accept; elsewhere it loads by default. Anyone can accept or reject it at any time with Cookie settings in the page footer; rejecting removes the _ga cookies. Cookies that make downloads and download history work are always on. Google's handling of that measurement data is described in its own privacy information.",
-                "Cloudflare and the source website necessarily process network requests needed to deliver pages or inspect a public link. Their handling of network data is governed by their own policies.",
+                "Vercel, which hosts the site, and the source website necessarily process network requests needed to deliver pages or inspect a public link. Their handling of network data is governed by their own policies.",
             ), (("https://support.google.com/analytics/answer/11593727", "Google Analytics data collection"),)),
             Section("External links", (
                 "The site does not load third-party advertising scripts. Links to source platforms, sponsors, Dodo Payments and other websites take you to services outside SaveFromNet.",
@@ -177,7 +178,7 @@ PAGES = (
                 "Prepared files and access links are temporary. Save important authorized files on your own device while they are available.",
             )),
             Section("Optional Batch Pro pass", (
-                "The free batch converter accepts up to five images. A one-time Batch Pro purchase, when offered, allows up to ten images per batch for 30 days after confirmed payment. The 20 MB total input limit, 32 MB ZIP limit, and rate limits still apply. The checkout shows the current price and billing terms before payment.",
+                f"The free batch converter accepts up to five images. A one-time Batch Pro purchase, when offered, allows up to ten images per batch for 30 days after confirmed payment. The {BATCH_UPLOAD_MB} MB total input limit, 32 MB ZIP limit, and rate limits still apply. The checkout shows the current price and billing terms before payment.",
                 "Dodo Payments processes purchases. Access begins only after payment confirmation, and may be withdrawn after a refund or lost dispute. The pass is linked to a browser cookie; save the recovery code shown on the tool page if you may need to use another browser or clear cookies. Keep that code private. Contact us with your payment reference if checkout succeeded but access did not activate.",
             ), (("/batch-image-converter", "Batch image converter"), ("/contact", "Contact us"))),
             Section("Reports and updates", (

@@ -7,10 +7,12 @@ import re
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pillow_heif import register_heif_opener
 
+from limits import IMAGE_UPLOAD_BYTES, IMAGE_UPLOAD_MB
+
 
 register_heif_opener()
 Image.MAX_IMAGE_PIXELS = 20_000_000
-MAX_UPLOAD = 8 * 1024 * 1024
+MAX_UPLOAD = IMAGE_UPLOAD_BYTES
 MAX_OUTPUT = 16 * 1024 * 1024
 MAX_DIMENSION = 8192
 MIME = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp", "HEIC": "image/heic", "AVIF": "image/avif"}
@@ -26,7 +28,7 @@ def process_image(upload, tool, quality_value, width_value, crop=None):
     if not data:
         raise ImageProcessError("Choose an image to upload.")
     if len(data) > MAX_UPLOAD:
-        raise ImageProcessError("The image must be 8 MB or smaller.")
+        raise ImageProcessError(f"The image must be {IMAGE_UPLOAD_MB} MB or smaller.")
     try:
         source = Image.open(BytesIO(data))
         source_format = "HEIC" if source.format == "HEIF" else source.format

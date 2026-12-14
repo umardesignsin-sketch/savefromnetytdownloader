@@ -1,14 +1,17 @@
 """Bounded ffmpeg processing for files supplied by the visitor."""
 
 from io import BytesIO
-import json
 import math
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
+import binaries
+from limits import MEDIA_UPLOAD_BYTES, MEDIA_UPLOAD_MB
 
-MAX_UPLOAD = 16 * 1024 * 1024
+
+MAX_UPLOAD = MEDIA_UPLOAD_BYTES
 MAX_OUTPUT = 24 * 1024 * 1024
 INPUT_EXTENSIONS = {
     "video-to-gif": {".mp4", ".webm", ".mov"},
@@ -46,6 +49,41 @@ def _seconds(value, label):
     return number
 
 
+def probe(path, ffmpeg):
+    """Container, duration and streams of a file, read from `ffmpeg -i`.
+
+    The ffmpeg wheel used on Vercel ships without ffprobe, so the stream
+    summary ffmpeg prints for its input is parsed instead.
+    """
+    try:
+        result = subprocess.run([ffmpeg, "-hide_banner", "-nostdin", "-protocol_whitelist", "file,pipe", "-i", str(path)],
+                                capture_output=True, timeout=10, check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise MediaProcessError("Media inspection is temporarily unavailable.") from exc
+    text = result.stderr[:64 * 1024].decode("utf-8", "replace")
+    container = re.search(r"^Input #0, (.+?), from ", text, re.M)
+    duration = re.search(r"^\s*Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?)", text, re.M)
+    if not container:
+        raise MediaProcessError("This file could not be decoded. Choose a valid media file.")
+    if not duration:
+        raise MediaProcessError("This file does not have a readable duration.")
+    streams = []
+    for line in re.findall(r"^\s*Stream #0:\d+.*$", text, re.M):
+        kind = re.search(r": (Video|Audio|Subtitle|Data|Attachment): ", line)
+        if not kind:
+            continue
+        stream = {"codec_type": kind.group(1).lower()}
+        if stream["codec_type"] == "video":
+            size = re.search(r"(?<![0-9A-Za-z])(\d{2,5})x(\d{2,5})(?![0-9])", line)
+            if size:
+                stream["width"], stream["height"] = int(size.group(1)), int(size.group(2))
+        streams.append(stream)
+    hours, minutes, seconds = duration.groups()
+    return {"format": {"format_name": container.group(1).strip(),
+                       "duration": int(hours) * 3600 + int(minutes) * 60 + float(seconds)},
+            "streams": streams}
+
+
 def process_media(upload, slug, start_value=None, end_value=None):
     if slug not in INPUT_EXTENSIONS:
         raise MediaProcessError("Choose a supported media tool.")
@@ -54,25 +92,18 @@ def process_media(upload, slug, start_value=None, end_value=None):
         raise MediaProcessError("Choose a supported file type for this tool.")
     data = upload.stream.read(MAX_UPLOAD + 1)
     if not data or len(data) > MAX_UPLOAD:
-        raise MediaProcessError("Choose a nonempty file no larger than 16 MB.")
+        raise MediaProcessError(f"Choose a nonempty file no larger than {MEDIA_UPLOAD_MB} MB.")
+    ffmpeg = binaries.ffmpeg()
+    if not ffmpeg:
+        raise MediaProcessError("Media processing is temporarily unavailable.")
 
     with tempfile.TemporaryDirectory(prefix="sfn-media-") as directory:
         source = Path(directory) / ("source" + suffix)
         filename, mime = OUTPUTS[slug]
         target = Path(directory) / filename
         source.write_bytes(data)
+        info = probe(source, ffmpeg)
         try:
-            probe = subprocess.run(
-                ["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe", "-show_entries",
-                 "format=format_name,duration:stream=codec_type,width,height", "-of", "json", str(source)],
-                capture_output=True, timeout=10, check=False,
-            )
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise MediaProcessError("Media inspection is temporarily unavailable.") from exc
-        if probe.returncode or len(probe.stdout) > 64 * 1024:
-            raise MediaProcessError("This file could not be decoded. Choose a valid media file.")
-        try:
-            info = json.loads(probe.stdout)
             format_names = set(info["format"]["format_name"].split(","))
             duration = float(info["format"]["duration"])
             streams = {stream.get("codec_type") for stream in info.get("streams", ())}
@@ -95,7 +126,7 @@ def process_media(upload, slug, start_value=None, end_value=None):
         if duration > max_duration:
             raise MediaProcessError(f"This tool accepts media up to {max_duration} seconds long.")
 
-        command = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-threads", "2", "-y",
+        command = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-threads", "2", "-y",
                    "-protocol_whitelist", "file,pipe", "-i", str(source)]
         if slug == "video-to-gif":
             start = _seconds(start_value or 0, "start time")

@@ -22,5 +22,5 @@ const countries = source.features.flatMap(feature => {
     rings: polygons.flatMap(polygon => polygon.slice(0, 1)).map(simplify).filter(ring => ring.length >= 3),
   }];
 });
-writeFileSync(new URL('../src/analytics-world.json', import.meta.url), JSON.stringify(countries));
+writeFileSync(new URL('../data/analytics-world.json', import.meta.url), JSON.stringify(countries));
 console.log(`Saved ${countries.length} countries`);

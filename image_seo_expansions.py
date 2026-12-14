@@ -5,6 +5,9 @@ are not keyword aliases: the server validates the input and encodes the stated
 output format before returning a real file.
 """
 
+from limits import IMAGE_UPLOAD_MB
+
+
 IMAGE_EXPANSIONS = (
     dict(
         slug="png-to-jpg", name="PNG to JPG Converter",
@@ -99,7 +102,7 @@ IMAGE_EXPANSIONS = (
             "Some forms require JPEG and will not accept WebP. This compressor retains the JPG format while letting you choose an output quality. A lower setting can shrink a photo, but it also removes visual detail; inspect faces, text and high-contrast edges before saving the copy.",
             "A source photo that was already aggressively compressed may not shrink further. The result shows measured byte counts, so you can decide whether the conversion helped. This page does not report an invented percentage reduction or claim that a quality setting restores detail.",
         )), ("How the file is handled", (
-            "SaveFromNet reads one still JPG of up to 8 MB and 20 megapixels, applies orientation, rebuilds pixels without source EXIF metadata and writes the new file in memory. The output is returned to your browser and is not added to the video downloader's temporary history.",
+            f"SaveFromNet reads one still JPG of up to {IMAGE_UPLOAD_MB} MB and 20 megapixels, applies orientation, rebuilds pixels without source EXIF metadata and writes the new file in memory. The output is returned to your browser and is not added to the video downloader's temporary history.",
         ))),
     ),
     dict(

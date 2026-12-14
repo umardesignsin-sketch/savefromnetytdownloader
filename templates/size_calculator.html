@@ -1,7 +1,7 @@
 <section class="size-calculator" aria-labelledby="size-calculator-heading">
   <h2 id="size-calculator-heading">Estimate file size from bitrate</h2>
   <p>Enter the runtime and the bitrates of the streams you plan to save. This runs in your browser; it does not analyze or download a URL.</p>
-  <form id="size-estimator">
+  <form id="size-estimator" data-limit-mib="{{ limits.download_mb }}">
     <div class="size-calculator-grid">
       <label>Minutes <input name="minutes" type="number" inputmode="numeric" min="0" max="10000" value="25" required></label>
       <label>Seconds <input name="seconds" type="number" inputmode="numeric" min="0" max="59" value="0" required></label>
@@ -30,7 +30,7 @@
         <tr><th scope="row">20 Mbps</th><td>3.75 GB</td><td>9.00 GB</td></tr>
       </tbody>
     </table>
-    <p>The 512 MiB preparation limit is roughly 0.54 decimal GB. Actual output can differ because bitrate varies and a finished container has overhead.</p>
+    <p>The {{ limits.download_mb }} MiB preparation limit is roughly {{ '%.2f'|format(limits.download_mb * 1.048576 / 1000) }} decimal GB. Actual output can differ because bitrate varies and a finished container has overhead.</p>
   </section>
   <p>A source-reported byte count is more useful than this calculation. Variable bitrate, muxing and conversion can change the finished file. Read <a href="/guides/youtube-video-formats">how YouTube streams and formats work</a> before choosing a file.</p>
 </section>

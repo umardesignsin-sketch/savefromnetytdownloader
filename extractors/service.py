@@ -8,10 +8,12 @@ import re
 import subprocess
 import threading
 import time
-import uuid
 from urllib.parse import urlsplit
 
+import binaries
+import tokens
 from config import youtube_proxy_args
+from limits import DOWNLOAD_BYTES
 
 from .detect import detect_url
 
@@ -22,11 +24,12 @@ class AnalysisError(Exception):
         self.code = code
 
 
-_cache = {}
+# Per-instance metadata cache; analyses themselves travel as signed tokens.
 _metadata_cache = {}
 _lock = threading.Lock()
 CACHE_TTL = 600
-MAX_BYTES = 512 * 1024 * 1024
+ANALYSIS_PURPOSE = "analysis"
+MAX_BYTES = DOWNLOAD_BYTES
 # YouTube extraction solves a JavaScript challenge; on a basic container it can exceed 35 seconds.
 YTDLP_ANALYZE_TIMEOUT = 75
 
@@ -65,13 +68,14 @@ def _log_extractor_error(tool, stderr):
 def _run(command, timeout=35):
     try:
         proc = subprocess.run(command, capture_output=True, text=True, timeout=timeout,
-                              check=False, encoding="utf-8", errors="replace")
+                              check=False, encoding="utf-8", errors="replace",
+                              env=binaries.subprocess_env())
     except subprocess.TimeoutExpired as exc:
         raise AnalysisError("The source took too long to respond. Please try again.", "timeout") from exc
     except OSError as exc:
         raise AnalysisError("The media extractor is unavailable on this server.", "server_error") from exc
     if proc.returncode:
-        _log_extractor_error(command[0], proc.stderr)
+        _log_extractor_error(next((part for part in command if part in ("yt_dlp", "gallery_dl")), command[0]), proc.stderr)
         raise friendly_error(proc.stderr)
     if len(proc.stdout) > 4_000_000:
         raise AnalysisError("This post contains too many items to process.", "too_large")
@@ -190,9 +194,9 @@ def _yt_formats(info, allow_silent=False):
 
 
 def _yt_analyze(detection):
-    output = _run(["yt-dlp", "--ignore-config", "--no-playlist", "--skip-download",
+    output = _run([*binaries.ytdlp(), "--ignore-config", "--no-playlist", "--skip-download",
                    "--dump-single-json", "--no-warnings", "--no-overwrites",
-                   "--use-extractors", "default,-generic", "--js-runtimes", "node",
+                   "--use-extractors", "default,-generic", *binaries.ytdlp_tool_args(),
                    *youtube_proxy_args(detection.normalized_url),
                    "--", detection.normalized_url], timeout=YTDLP_ANALYZE_TIMEOUT)
     try:
@@ -214,7 +218,7 @@ def _yt_analyze(detection):
 
 
 def _gallery_analyze(detection):
-    output = _run(["gallery-dl", "--config-ignore", "--no-input", "--dump-json",
+    output = _run([*binaries.gallery_dl(), "--config-ignore", "--no-input", "--dump-json",
                    "--range", "1-12", "--", detection.normalized_url], timeout=35)
     try:
         messages = json.loads(output)
@@ -308,7 +312,6 @@ def analyze(raw_url, owner_id):
         with _lock:
             _metadata_cache[detection.normalized_url] = {"result": copy.deepcopy(result), "expires": time.time() + 90}
     result["type"] = detection.content_type
-    token = uuid.uuid4().hex
     specs = {}
     for item in result["formats"]:
         spec = item.pop("_spec")
@@ -316,25 +319,22 @@ def analyze(raw_url, owner_id):
         specs[item["id"]] = spec
     with _lock:
         now = time.time()
-        for key in list(_cache):
-            if _cache[key]["expires"] < now:
-                del _cache[key]
         for key in list(_metadata_cache):
             if _metadata_cache[key]["expires"] < now:
                 del _metadata_cache[key]
-        _cache[token] = {"owner": owner_id, "url": detection.normalized_url,
-                         "detection": detection, "specs": specs, "expires": now + CACHE_TTL}
-    result["analysis_id"] = token
+    result["analysis_id"] = tokens.sign(ANALYSIS_PURPOSE, {
+        "o": owner_id, "u": detection.normalized_url, "p": detection.platform,
+        "t": result.get("title") or "", "s": specs}, CACHE_TTL)
     result["detected"] = detection.as_dict()
     return result
 
 
 def resolve(analysis_id, format_id, owner_id):
-    with _lock:
-        item = _cache.get(analysis_id)
-    if not item or item["expires"] < time.time() or item["owner"] != owner_id:
+    """Return (url, platform, spec, title) from a signed analysis token."""
+    item = tokens.verify(ANALYSIS_PURPOSE, analysis_id)
+    if not item or item.get("o") != owner_id:
         raise AnalysisError("Analysis expired. Paste the URL again to refresh formats.", "expired")
-    spec = item["specs"].get(format_id)
-    if not spec:
+    spec = (item.get("s") or {}).get(format_id) if isinstance(format_id, str) else None
+    if not isinstance(spec, dict):
         raise AnalysisError("That format was not returned by the source.", "invalid_format")
-    return item["url"], item["detection"], spec
+    return item["u"], item["p"], spec, item.get("t") or ""

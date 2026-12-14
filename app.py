@@ -1,6 +1,5 @@
 """SaveFromNet public site and JSON API."""
 
-import hashlib
 import hmac
 import os
 import re
@@ -8,14 +7,21 @@ import secrets
 import threading
 import time
 from collections import defaultdict, deque
-from urllib.parse import urlencode
 from xml.sax.saxutils import escape as xml_escape
 
 from flask import Flask, g, jsonify, render_template, request, send_file, Response
 
+import batch_pass
+import config
+import binaries
 import db
+import developer_api
 import downloader
-from config import DOWNLOAD_DIR
+import edge
+import limits
+import platform_routes
+import store
+import tokens
 from extractors import AnalysisError, DetectError, analyze, detect_url
 from extractors.service import resolve
 from guides import BY_SLUG as GUIDES_BY_SLUG, GUIDES
@@ -28,24 +34,41 @@ from transcripts import get_transcript
 from utility_pages import BY_SLUG as UTILITY_BY_SLUG, UTILITY_TOOLS
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 22 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = limits.MAX_BODY_BYTES
+app.register_blueprint(platform_routes.bp)
+app.register_blueprint(batch_pass.bp)
+app.register_blueprint(developer_api.bp)
 db.init_db()
 CLIENT_ID = re.compile(r"^[A-Za-z0-9_-]{43}$")
-JOB_ID = re.compile(r"^[0-9a-f]{32}$")
-SIGNING_KEY = os.environ.get("DOWNLOAD_SIGNING_KEY", "").encode() or secrets.token_bytes(32)
 SITE_URL = "https://savefromnet.fun"
 _limits = defaultdict(deque)
 _limits_lock = threading.Lock()
+# Per-instance concurrency; Vercel adds instances when these are busy.
 _analysis_slots = threading.BoundedSemaphore(4)
 _image_slots = threading.BoundedSemaphore(2)
 _media_slots = threading.BoundedSemaphore(1)
-_last_cleanup = 0
+# Largest body each API path accepts (multipart overhead included).
+_UPLOAD_SLACK = 512 * 1024
+BODY_LIMITS = {
+    "/api/image/batch": limits.BATCH_UPLOAD_BYTES + _UPLOAD_SLACK,
+    "/api/media/process": limits.MEDIA_UPLOAD_BYTES + _UPLOAD_SLACK,
+    "/api/image/process": limits.IMAGE_UPLOAD_BYTES + _UPLOAD_SLACK,
+    "/api/batch-pass/webhook": 65536,
+    "/api/developer/webhook": 65536,
+}
+# Per-IP limits shared by all instances (formerly Cloudflare rate-limit bindings).
+UPLOAD_TOOLS = {"/api/image/process": "image", "/api/image/batch": "image-batch",
+                "/api/media/process": "media", "/api/thumbnail": "thumbnail"}
+IP_LIMITS = {"/api/download": ("download", 2), "/api/analyze": ("analyze", 8),
+             "/api/transcript": ("analyze", 8), "/api/v1/youtube/transcript": ("analyze", 8),
+             "/api/event": ("event", 30)}
 
 
 @app.errorhandler(413)
 def request_too_large(_error):
     if request.path.startswith("/api/"):
-        return _json_error("The request is too large. Use an image under 8 MB, a batch under 20 MB, or paste one media URL.", "request_too_large", 413)
+        return _json_error(f"The request is too large. Use an image under {limits.IMAGE_UPLOAD_MB} MB, a batch under "
+                           f"{limits.BATCH_UPLOAD_MB} MB, or paste one media URL.", "request_too_large", 413)
     return "Request too large", 413
 
 
@@ -58,20 +81,6 @@ def internal_error(_error):
 
 def _json_error(message, code="error", status=400):
     return jsonify({"error": message, "code": code}), status
-
-
-def _verified_batch_tier():
-    """Trust a Pro tier only when the Worker signed it for this request."""
-    key = os.environ.get("BATCH_TIER_SIGNING_KEY", "")
-    timestamp = request.headers.get("X-SFN-Batch-Time", "")
-    signature = request.headers.get("X-SFN-Batch-Signature", "")
-    if (not key or request.headers.get("X-SFN-Batch-Tier") != "pro" or
-            not re.fullmatch(r"\d{10}", timestamp) or
-            not re.fullmatch(r"[0-9a-f]{64}", signature) or
-            abs(time.time() - int(timestamp)) > 30):
-        return False
-    expected = hmac.new(key.encode(), f"{timestamp}:pro".encode(), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(signature, expected)
 
 
 def _rate_limit(owner, action, max_calls, period=60):
@@ -88,32 +97,62 @@ def _rate_limit(owner, action, max_calls, period=60):
         return True
 
 
-def _cleanup():
-    global _last_cleanup
-    now = time.monotonic()
-    if now - _last_cleanup < 60:
-        return
-    _last_cleanup = now
-    for job_id in db.expired_files():
-        downloader.remove_files(job_id)
+def _too_many(message, tool="unknown"):
+    db.record_event("rate_limited", "unknown", tool)
+    response = jsonify({"error": message, "code": "rate_limited"})
+    response.status_code = 429
+    response.headers["Retry-After"] = "60"
+    return response
+
+
+def _edge_guard():
+    """Origin checks and per-IP limits that the Cloudflare Worker applied."""
+    if request.method != "POST":
+        return None
+    path, ip = request.path, edge.client_ip()
+    # Local development and the test client reach the app from loopback; on
+    # Vercel the client address always comes from x-vercel-forwarded-for.
+    limited = config.ON_VERCEL or ip not in ("127.0.0.1", "::1")
+    if path in UPLOAD_TOOLS:
+        if not edge.same_origin():
+            return Response("Forbidden", 403)
+        tool = UPLOAD_TOOLS[path]
+        if limited and not store.rate_limit("download", f"{tool}:{ip}", 2):
+            return _too_many("Too many processing requests. Please try again in a minute.",
+                             "batch-image-converter" if tool == "image-batch" else tool)
+    elif path in ("/api/translate", "/api/weather/us"):
+        if not edge.same_origin():
+            return Response("Forbidden", 403)
+        if limited and not store.rate_limit("analyze", f"{path}:{ip}", 8):
+            return _too_many("Too many requests. Please try again shortly.")
+    elif path in IP_LIMITS:
+        name, limit = IP_LIMITS[path]
+        if limited and not store.rate_limit(name, ip, limit):
+            return _too_many("Too many requests. Please try again shortly.")
+    return None
 
 
 @app.before_request
 def identify_client():
     if request.path == "/healthz":
-        return
+        return None
     if request.path.startswith("/api/"):
-        max_size = (21 * 1024 * 1024 if request.path == "/api/image/batch" else
-                    17 * 1024 * 1024 if request.path == "/api/media/process" else
-                    9 * 1024 * 1024 if request.path == "/api/image/process" else 4096)
-        if (request.content_length or 0) > max_size:
+        if (request.content_length or 0) > BODY_LIMITS.get(request.path, 4096):
             return _json_error("The request is too large.", "request_too_large", 413)
+        blocked = _edge_guard()
+        if blocked is not None:
+            return blocked
     client_id = request.cookies.get("client_id", "")
     if not CLIENT_ID.fullmatch(client_id):
         client_id = secrets.token_urlsafe(32)
         g.new_client_id = client_id
     g.client_id = client_id
-    _cleanup()
+    return None
+
+
+@app.context_processor
+def page_limits():
+    return {"limits": limits.as_context()}
 
 
 @app.after_request
@@ -129,25 +168,8 @@ def persist_client(response):
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers.setdefault("X-Frame-Options", "DENY")
     return response
-
-
-def _signed_link(job_id, owner):
-    expires = int(time.time()) + 900
-    signature = hmac.new(SIGNING_KEY, f"{job_id}:{owner}:{expires}".encode(), hashlib.sha256).hexdigest()
-    return f"/api/file/{job_id}?{urlencode({'expires': expires, 'sig': signature})}"
-
-
-def _verify_link(job_id, owner):
-    try:
-        expires = int(request.args.get("expires", "0"))
-    except ValueError:
-        return False
-    if expires < time.time() or expires > time.time() + 901:
-        return False
-    signature = request.args.get("sig", "")
-    expected = hmac.new(SIGNING_KEY, f"{job_id}:{owner}:{expires}".encode(), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(signature, expected)
 
 
 def _filter_formats(tool, media):
@@ -481,9 +503,11 @@ def api_image_process():
     try:
         output, filename, mime, details = process_image(upload, tool, request.form.get("quality"), request.form.get("width"), request.form)
     except ImageProcessError as exc:
+        db.record_event("processing_failed", "unknown", "image")
         return _json_error(str(exc), "invalid_image", 422)
     finally:
         _image_slots.release()
+    db.record_event("image_processed", "unknown", "image")
     response = send_file(output, mimetype=mime, as_attachment=True, download_name=filename)
     response.headers["X-SFN-Input-Bytes"] = str(details["input_bytes"])
     response.headers["X-SFN-Output-Bytes"] = str(details["output_bytes"])
@@ -508,9 +532,11 @@ def api_media_process():
     try:
         output, filename, mime, details = process_media(upload, slug, request.form.get("start"), request.form.get("end"))
     except MediaProcessError as exc:
+        db.record_event("processing_failed", "unknown", "media-upload")
         return _json_error(str(exc), "invalid_media", 422)
     finally:
         _media_slots.release()
+    db.record_event("media_processed", "unknown", "media-upload")
     response = send_file(output, mimetype=mime, as_attachment=True, download_name=filename)
     response.headers["X-SFN-Input-Bytes"] = str(details["input_bytes"])
     response.headers["X-SFN-Output-Bytes"] = str(details["output_bytes"])
@@ -529,7 +555,9 @@ def api_thumbnail():
     try:
         output, filename = get_thumbnail(body["url"])
     except ThumbnailError as exc:
+        db.record_event("processing_failed", "youtube", "youtube-thumbnail-downloader")
         return _json_error(str(exc), "thumbnail_unavailable", 422)
+    db.record_event("thumbnail_processed", "youtube", "youtube-thumbnail-downloader")
     return send_file(output, mimetype="image/jpeg", as_attachment=True, download_name=filename)
 
 
@@ -540,7 +568,10 @@ def api_image_batch():
     uploads = request.files.getlist("images")
     from batch_images import MAX_BATCH_FILES, MAX_PAID_BATCH_FILES, build_batch
     from image_processing import ImageProcessError
-    max_files = MAX_PAID_BATCH_FILES if _verified_batch_tier() else MAX_BATCH_FILES
+    paid_order = batch_pass.active_order()
+    if paid_order and not store.rate_limit("download", f"image-batch-pass:{paid_order}", 2):
+        return _too_many("Too many Batch Pro requests. Please try again in a minute.", "batch-image-converter")
+    max_files = MAX_PAID_BATCH_FILES if paid_order else MAX_BATCH_FILES
     if not 1 <= len(uploads) <= max_files:
         return _json_error(f"Choose between 1 and {max_files} images.", "invalid_batch")
     if not _image_slots.acquire(blocking=False):
@@ -549,9 +580,11 @@ def api_image_batch():
         archive, details = build_batch(uploads, request.form.get("format", ""),
                                        request.form.get("quality"), request.form.get("width"), max_files=max_files)
     except ImageProcessError as exc:
+        db.record_event("processing_failed", "unknown", "batch-image-converter")
         return _json_error(str(exc), "invalid_batch", 422)
     finally:
         _image_slots.release()
+    db.record_event("batch_processed", "unknown", "batch-image-converter")
     response = send_file(archive, mimetype="application/zip", as_attachment=True,
                          download_name="savefromnet-images.zip")
     response.headers["X-SFN-Files"] = str(len(details["files"]))
@@ -597,11 +630,9 @@ def api_analyze():
     return jsonify(media)
 
 
-@app.post("/api/transcript")
-def api_transcript():
+def _transcript(data):
     if not _rate_limit(g.client_id, "transcript", 4):
         return _json_error("Too many transcript requests. Please try again in a minute.", "rate_limited", 429)
-    data = request.get_json(silent=True) or {}
     if not isinstance(data, dict):
         return _json_error("Send one YouTube URL in a JSON object.", "invalid_request")
     if not _analysis_slots.acquire(blocking=False):
@@ -609,95 +640,66 @@ def api_transcript():
     try:
         transcript = get_transcript(data.get("url"), data.get("language"))
     except DetectError as exc:
+        db.record_event("transcript_failed", "youtube", "youtube-to-transcript")
         return _json_error(str(exc), "invalid_url")
     except AnalysisError as exc:
+        db.record_event("transcript_failed", "youtube", "youtube-to-transcript")
         return _json_error(str(exc), exc.code, 422)
     finally:
         _analysis_slots.release()
+    db.record_event("transcript_successful", "youtube", "youtube-to-transcript")
     return jsonify(transcript)
+
+
+@app.post("/api/transcript")
+def api_transcript():
+    return _transcript(request.get_json(silent=True) or {})
+
+
+@app.route("/api/v1/youtube/transcript", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])
+def api_v1_transcript():
+    """Public developer preview of the caption extractor (no API key)."""
+    if request.method != "POST":
+        return edge.json_response({"code": "method_not_allowed", "error": "Use POST to request a YouTube transcript."},
+                                  405, {"Allow": "POST", "Cache-Control": "no-store"})
+    data, error = developer_api.read_transcript_request()
+    if error:
+        return error
+    response = _transcript(data)
+    response = app.make_response(response)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.post("/api/download")
 def api_download():
+    """Prepare the chosen format and stream progress, then the file (see downloader.py)."""
     if not _rate_limit(g.client_id, "download", 2):
         return _json_error("Too many downloads. Please try again in a minute.", "rate_limited", 429)
     data = request.get_json(silent=True) or {}
     if not isinstance(data, dict):
         return _json_error("Send a selected format in a JSON object.", "invalid_request")
     try:
-        url, detection, spec = resolve(data.get("analysis_id", ""), data.get("format_id", ""), g.client_id)
+        url, platform, spec, _title = resolve(data.get("analysis_id", ""), data.get("format_id", ""), g.client_id)
     except AnalysisError as exc:
         return _json_error(str(exc), exc.code, 400)
     slug = data.get("tool") or "universal-video-downloader"
     if slug not in BY_SLUG:
         return _json_error("Unknown downloader tool.", "invalid_tool")
-    if not downloader.ytdlp_available() and spec["engine"] == "yt-dlp":
+    if spec.get("engine") == "yt-dlp" and not downloader.ytdlp_available():
         return _json_error("The media extractor is unavailable. Please try later.", "server_error", 503)
-    job_id = downloader.start(url, spec["label"], g.client_id, spec, detection.platform, slug)
-    if not job_id:
-        return _json_error("The server is busy. Please try again shortly.", "busy", 429)
-    db.record_event("download_clicked", detection.platform, slug, spec.get("extension"))
-    return jsonify({"job_id": job_id, "platform": detection.platform,
-                    "tool": slug, "format": spec.get("extension", "")}), 202
+    file_format = spec.get("extension", "")
+    db.record_event("download_clicked", platform, slug, file_format)
+    db.record_event("download_started", platform, slug, file_format)
 
+    def completed():
+        db.record_event("download_completed", platform, slug, file_format)
 
-@app.get("/api/progress/<job_id>")
-def api_progress(job_id):
-    if not JOB_ID.fullmatch(job_id):
-        return _json_error("Unknown job.", "not_found", 404)
-    row = db.get_job(job_id, g.client_id)
-    if not row:
-        return _json_error("Unknown job.", "not_found", 404)
-    state = downloader.get_state(job_id)
-    if state:
-        for key in ("ended_at", "spec", "url"):
-            state.pop(key, None)
-        if state["status"] == "done":
-            state["download_url"] = _signed_link(job_id, g.client_id)
-        return jsonify(state)
-    return jsonify({"job_id": job_id, "status": row["status"],
-                    "percent": 100.0 if row["status"] == "done" else 0.0,
-                    "stage": "Complete" if row["status"] == "done" else "Failed",
-                    "title": row["title"], "filename": row["filename"],
-                    "error": row["error"], "speed": None, "eta": None,
-                    "download_url": _signed_link(job_id, g.client_id) if row["status"] == "done" else None})
-
-
-@app.get("/api/file/<job_id>")
-def api_file(job_id):
-    if not JOB_ID.fullmatch(job_id) or not _verify_link(job_id, g.client_id):
-        return _json_error("This download link has expired. Refresh your history for a new link.", "expired", 403)
-    row = db.get_job(job_id, g.client_id)
-    if not row or row["status"] != "done" or not row["filename"]:
-        return _json_error("File is not available.", "not_found", 404)
-    path = downloader.file_path(job_id, row["filename"])
-    if not path:
-        return _json_error("This temporary file has expired.", "expired", 410)
-    response = send_file(path, as_attachment=True, download_name=os.path.basename(path))
-    if row["platform"] and row["tool_slug"]:
-        response.headers["X-SFN-Platform"] = row["platform"]
-        response.headers["X-SFN-Tool"] = row["tool_slug"]
-        response.headers["X-SFN-Format"] = row["file_format"]
-        response.call_on_close(lambda: db.record_event("download_completed", row["platform"], row["tool_slug"], row["file_format"]))
+    response = Response(downloader.stream(url, spec, completed), mimetype="application/octet-stream")
+    response.headers["X-SFN-Stream"] = "1"
+    response.headers["X-Accel-Buffering"] = "no"
+    response.headers["X-SFN-Format"] = file_format
     return response
-
-
-@app.get("/api/history")
-def api_history():
-    rows = db.list_history(g.client_id, limit=30)
-    for row in rows:
-        row["available"] = bool(row["filename"] and downloader.file_path(row["job_id"], row["filename"]))
-        row["download_url"] = _signed_link(row["job_id"], g.client_id) if row["available"] else None
-    return jsonify(rows)
-
-
-@app.delete("/api/history/<job_id>")
-def api_history_delete(job_id):
-    if not JOB_ID.fullmatch(job_id) or not db.get_job(job_id, g.client_id):
-        return _json_error("Unknown job.", "not_found", 404)
-    downloader.remove_files(job_id)
-    db.delete_history_entry(job_id, g.client_id)
-    return jsonify({"ok": True})
 
 
 @app.post("/api/event")
@@ -724,14 +726,14 @@ def api_metrics():
     return jsonify(db.metrics())
 
 
-@app.get("/api/activity")
-def api_activity():
-    return jsonify({"active": downloader.active_count()})
-
-
 @app.get("/healthz")
 def healthz():
-    return jsonify({"ok": True, "ytdlp": downloader.ytdlp_available(), "download_dir": DOWNLOAD_DIR})
+    shared = store.get_store()
+    return jsonify({"ok": True, "ytdlp": downloader.ytdlp_available(), **binaries.status(),
+                    "store": "redis" if shared.persistent else "memory",
+                    "signing_key": tokens.KEY_CONFIGURED,
+                    "youtube_proxy": bool(os.environ.get("YOUTUBE_PROXY_URL")),
+                    "limits": limits.as_context()})
 
 
 @app.get("/robots.txt")

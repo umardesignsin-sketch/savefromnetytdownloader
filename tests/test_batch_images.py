@@ -1,9 +1,6 @@
 import io
-import hashlib
-import hmac
 import os
 import tempfile
-import time
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -18,6 +15,8 @@ os.environ["DB_PATH"] = os.path.join(_tmp.name, "batch-test.db")
 os.environ["DOWNLOAD_DIR"] = os.path.join(_tmp.name, "downloads")
 
 from app import app  # noqa: E402
+import batch_pass  # noqa: E402
+import store  # noqa: E402
 
 
 def image(fmt, color):
@@ -72,20 +71,29 @@ class BatchImageTests(unittest.TestCase):
             self.assertEqual(decoded.size, (40, 30))
             self.assertEqual(decoded.format, "JPEG")
 
-    def test_paid_limit_requires_valid_worker_signature(self):
+    def test_paid_limit_requires_an_active_batch_pro_pass(self):
         data = lambda: {"format": "webp", "images": [(image("PNG", "green"), f"{index}.png") for index in range(6)]}
         forged = self.client.post("/api/image/batch", data=data(), headers={"X-SFN-Batch-Tier": "pro"})
         self.assertEqual(forged.status_code, 400)
-        timestamp = str(int(time.time()))
-        key = "test-worker-signing-key"
-        signature = hmac.new(key.encode(), f"{timestamp}:pro".encode(), hashlib.sha256).hexdigest()
-        with patch.dict(os.environ, {"BATCH_TIER_SIGNING_KEY": key}):
-            paid = self.client.post("/api/image/batch", data=data(), headers={
-                "X-SFN-Batch-Tier": "pro", "X-SFN-Batch-Time": timestamp,
-                "X-SFN-Batch-Signature": signature,
-            })
-        self.assertEqual(paid.status_code, 200)
-        self.assertEqual(paid.headers["X-SFN-Files"], "6")
+        env = {"BATCH_PASS_ENABLED": "true", "DODO_API_KEY": "test", "DODO_BATCH_PRODUCT_ID": "pdt_batch",
+               "DODO_WEBHOOK_SECRET": "whsec_dGVzdA=="}
+        previous = store.get_store()
+        store.set_store(store.MemoryStore(persistent=True))
+        try:
+            order_id, token = "c" * 32, "d" * 43
+            batch_pass.create_order(order_id, token)
+            client = app.test_client()
+            client.set_cookie(batch_pass.COOKIE, f"{order_id}.{token}")
+            with patch.dict(os.environ, env):
+                unpaid = client.post("/api/image/batch", data=data())
+                self.assertEqual(unpaid.status_code, 400)
+                self.assertEqual(batch_pass.add_session(order_id, "cks_test"), "ok")
+                self.assertEqual(batch_pass.mark_paid(order_id, "pay_test", "cks_test"), "ok")
+                paid = client.post("/api/image/batch", data=data())
+            self.assertEqual(paid.status_code, 200, paid.data[:200])
+            self.assertEqual(paid.headers["X-SFN-Files"], "6")
+        finally:
+            store.set_store(previous)
 
     def test_page_is_indexable_and_linked(self):
         page = self.client.get("/batch-image-converter")
